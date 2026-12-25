@@ -428,10 +428,14 @@
         ];
 
         let products = JSON.parse(localStorage.getItem('omksm_products_v3')) || defaultProducts;
-        let cart = [];
+        let cart = JSON.parse(localStorage.getItem('omksm_cart_v1')) || [];
         let activeCategories = { 'All': true, 'Fresh Vegetables': true, 'Fresh Fruits': true };
         let searchQuery = '';
         let isAdminView = false;
+
+        function saveCart() {
+            localStorage.setItem('omksm_cart_v1', JSON.stringify(cart));
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             renderProducts();
@@ -673,6 +677,7 @@
             } else {
                 cart.push({ id, qty: 1 });
             }
+            saveCart();
             renderProducts();
             updateCart();
         }
@@ -685,6 +690,7 @@
                     cart.splice(index, 1);
                 }
             }
+            saveCart();
             renderProducts();
             updateCart();
         }
@@ -692,6 +698,7 @@
         // Remove single item completely from basket
         function removeFromCart(id) {
             cart = cart.filter(item => item.id !== id);
+            saveCart();
             renderProducts();
             updateCart();
         }
@@ -894,6 +901,7 @@
 
             // Empty cart
             cart = [];
+            saveCart();
             renderProducts();
             updateCart();
         }
@@ -908,4 +916,3 @@
     </script>
 </body>
 </html>
-
