@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omksm - Fresh Fruits & Vegetables Online</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        greenbrand: {
+                            500: '#84c225',
+                            600: '#689f38',
+                            dark: '#0d5c36'
+                        },
+                        orangebrand: {
+                            500: '#f39c12',
+                            600: '#e67e22'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Bar -->
+    <div class="bg-[#0d5c36] text-white text-xs py-2 px-4 flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-truck-fast"></i>
+            <span>Fast Delivery across Jaipur & nearby areas.</span>
+        </div>
+        <button onclick="promptAdminPassword()" id="viewToggleBtn" class="bg-white text-[#0d5c36] hover:bg-gray-100 px-3 py-1 rounded font-bold text-xs transition shadow">
+            Admin Panel Login
+        </button>
+    </div>
+
+    <!-- Header (Responsive Auto-Fit) -->
+    <header class="bg-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-3 sm:space-x-6">
+                <!-- Built-in Inline SVG Logo -->
+                <a href="#" class="flex items-center">
+                    <svg viewBox="0 0 120 120" class="h-20 w-20 sm:h-28 sm:w-28 shrink-0" xmlns="http://www.w3.org/2000/svg" aria-label="OM KSM Fruits & Vegetables">
+                        <circle cx="60" cy="60" r="56" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+                        <circle cx="60" cy="10" r="6" fill="#f39c12"/>
+                        <circle cx="76" cy="13" r="5.5" fill="#84c225"/>
+                        <circle cx="91" cy="21" r="6" fill="#e74c3c"/>
+                        <circle cx="102" cy="34" r="5.5" fill="#f1c40f"/>
+                        <circle cx="109" cy="49" r="6" fill="#689f38"/>
+                        <circle cx="110" cy="65" r="5.5" fill="#e67e22"/>
+                        <circle cx="104" cy="81" r="6" fill="#27ae60"/>
+                        <circle cx="93" cy="94" r="5.5" fill="#c0392b"/>
+                        <circle cx="78" cy="104" r="6" fill="#f39c12"/>
+                        <circle cx="60" cy="109" r="6.5" fill="#84c225"/>
+                        <circle cx="42" cy="104" r="6" fill="#e74c3c"/>
+                        <circle cx="27" cy="94" r="5.5" fill="#8e44ad"/>
+                        <circle cx="16" cy="81" r="6" fill="#2ecc71"/>
+                        <circle cx="10" cy="65" r="5.5" fill="#f1c40f"/>
+                        <circle cx="11" cy="49" r="6" fill="#e67e22"/>
+                        <circle cx="18" cy="34" r="5.5" fill="#c0392b"/>
+                        <circle cx="29" cy="21" r="6" fill="#689f38"/>
+                        <circle cx="44" cy="13" r="5.5" fill="#f39c12"/>
+                        <circle cx="68" cy="10" r="2.5" fill="#0d5c36"/>
+                        <circle cx="84" cy="16" r="2.5" fill="#0d5c36"/>
+                        <circle cx="98" cy="27" r="2.5" fill="#0d5c36"/>
+                        <circle cx="107" cy="42" r="2.5" fill="#0d5c36"/>
+                        <circle cx="107" cy="73" r="2.5" fill="#0d5c36"/>
+                        <circle cx="86" cy="100" r="2.5" fill="#0d5c36"/>
+                        <circle cx="34" cy="100" r="2.5" fill="#0d5c36"/>
+                        <circle cx="13" cy="73" r="2.5" fill="#0d5c36"/>
+                        <circle cx="13" cy="42" r="2.5" fill="#0d5c36"/>
+                        <circle cx="36" cy="16" r="2.5" fill="#0d5c36"/>
+                        <text x="60" y="47" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#b91c1c">OM KSM</text>
+                        <text x="60" y="64" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="12" fill="#e67e22">FRUITS &</text>
+                        <text x="60" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="11.5" fill="#4d7c0f">VEGETABLES</text>
+                    </svg>
+                </a>
+
+                <div class="hidden md:flex items-center bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 cursor-pointer">
+                    <i class="fa-solid fa-location-dot text-[#689f38] mr-2"></i>
+                    <div class="text-xs">
+                        <span class="text-gray-400">Delivery to</span>
+                        <p class="font-bold text-gray-800">302026, Jaipur</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search (Store View Only) -->
+            <div id="searchContainer" class="order-3 md:order-2 w-full md:flex-1 md:max-w-xl md:mx-4">
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Search for vegetables, fruits..." oninput="handleSearch(event)"
+                        class="w-full bg-gray-50 border border-gray-300 rounded-lg pl-9 pr-16 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#84c225]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400"></i>
+                    <button class="absolute right-1 top-1 bottom-1 bg-[#84c225] text-white px-3 sm:px-4 rounded text-xs font-bold">Search</button>
+                </div>
+            </div>
+
+            <!-- Cart Button -->
+            <button id="cartBtn" onclick="toggleCart()" class="order-2 md:order-3 bg-[#84c225] hover:bg-[#689f38] text-white px-3 sm:px-4 py-2 rounded-lg flex items-center space-x-2 shadow text-xs sm:text-sm">
+                <i class="fa-solid fa-basket-shopping text-base sm:text-lg"></i>
+                <span class="font-bold"><span id="cartCount">0</span> items</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-4 py-6 flex-1 w-full">
+
+        <!-- STORE VIEW -->
+        <div id="storeView" class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Sidebar -->
+            <aside class="space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                    <h3 class="font-bold text-sm mb-3 pb-2 border-b border-gray-100">Categories</h3>
+                    <div class="space-y-2 text-sm">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" checked onchange="filterCategory('All', this.checked)" class="rounded text-[#84c225] w-4 h-4">
+                            <span>All Items</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" checked onchange="filterCategory('Fresh Vegetables', this.checked)" class="rounded text-[#84c225] w-4 h-4">
+                            <span>Fresh Vegetables</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" checked onchange="filterCategory('Fresh Fruits', this.checked)" class="rounded text-[#84c225] w-4 h-4">
+                            <span>Fresh Fruits</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=600&q=80"
+                         alt="Fresh Fruits & Vegetables Basket"
+                         class="w-full h-44 object-cover rounded-lg">
+                </div>
+
+                <div class="relative rounded-xl overflow-hidden shadow-sm border border-gray-200 group">
+                    <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80"
+                         alt="Fresh Vegetables"
+                         class="w-full h-56 sm:h-64 object-cover group-hover:scale-105 transition duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#0d5c36]/90 via-[#0d5c36]/40 to-transparent flex flex-col justify-end p-4 text-white">
+                        <span class="text-[10px] font-bold uppercase tracking-wider bg-[#f39c12] px-2 py-0.5 rounded w-fit mb-1">
+                            Fresh Farm Stock
+                        </span>
+                        <h4 class="font-black text-base leading-tight">Fresh Sabji Everyday</h4>
+                        <p class="text-xs text-gray-100 mt-1">Fast delivery in Jaipur</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
+                         alt="Fresh Vegetables Market"
+                         class="w-full h-44 object-cover rounded-lg">
+                </div>
+            </aside>
+
+            <!-- Product Grid -->
+            <div class="lg:col-span-3">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex justify-between items-center">
+                    <h1 class="font-bold text-lg text-gray-900">Fruits & Vegetables</h1>
+                    <span class="text-xs text-gray-500" id="itemCountLabel">Showing items</span>
+                </div>
+
+                <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+                    <!-- Products injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN PANEL VIEW -->
+        <div id="adminView" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-black text-gray-900"><i class="fa-solid fa-lock text-[#0d5c36] mr-2"></i> Omksm Admin Panel</h1>
+                    <p class="text-xs text-gray-500 mt-1">Add, Edit, and Delete products with computer image upload. Orders send WhatsApp to 9057555576.</p>
+                </div>
+                <button onclick="toggleView()" class="mt-4 md:mt-0 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back to Store
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <h3 id="formTitle" class="font-bold text-base text-gray-900 mb-4 pb-2 border-b"><i class="fa-solid fa-plus-circle text-[#84c225] mr-2"></i> Add New Product</h3>
+                    <form onsubmit="handleSaveProduct(event)" class="space-y-4 text-sm">
+                        <input type="hidden" id="editProductId">
+                        <input type="hidden" id="existingImage">
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Product Name</label>
+                            <input type="text" id="newProdName" required placeholder="e.g. Mango - Alphonso" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Category</label>
+                            <select id="newProdCat" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                                <option value="Fresh Vegetables">Fresh Vegetables</option>
+                                <option value="Fresh Fruits">Fresh Fruits</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Price / Rate (₹)</label>
+                                <input type="number" id="newProdPrice" required placeholder="45" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">MRP (₹)</label>
+                                <input type="number" id="newProdMrp" required placeholder="60" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Size / Weight</label>
+                            <input type="text" id="newProdSize" required placeholder="1 kg" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Upload Image from Computer</label>
+                            <input type="file" id="newProdImageFile" accept="image/*" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#84c225] file:text-white hover:file:bg-[#689f38] cursor-pointer">
+                            <p class="text-[10px] text-gray-400 mt-1">Select an image from your device.</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button type="submit" id="saveBtn" class="flex-1 bg-[#84c225] hover:bg-[#689f38] text-white font-bold py-3 rounded-xl shadow transition">
+                                Add Product
+                            </button>
+                            <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-4 py-3 rounded-xl transition">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <h3 class="font-bold text-base text-gray-900 mb-4 pb-2 border-b flex justify-between items-center">
+                        <span><i class="fa-solid fa-boxes-stacked text-[#0d5c36] mr-2"></i> Manage Store Inventory (Edit / Delete)</span>
+                        <span class="text-xs text-gray-500 font-normal" id="adminTotalCount">0 items</span>
+                    </h3>
+                    <div class="overflow-x-auto max-h-[480px]">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-50 text-gray-600 uppercase font-bold sticky top-0">
+                                <tr>
+                                    <th class="p-3">Product</th>
+                                    <th class="p-3">Category</th>
+                                    <th class="p-3">Rate</th>
+                                    <th class="p-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminProductTable" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Password Modal -->
+    <div id="passwordModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-base text-gray-900"><i class="fa-solid fa-lock text-[#0d5c36] mr-2"></i> Admin Login</h3>
+                <button onclick="closePasswordModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-gray-500 mb-4">Please enter admin password to access the panel.</p>
+            <form onsubmit="verifyPassword(event)" class="space-y-4">
+                <input type="password" id="adminPasswordInput" autocomplete="current-password" required placeholder="Enter password" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                <button type="submit" class="w-full bg-[#84c225] hover:bg-[#689f38] text-white font-bold py-2.5 rounded-xl shadow text-sm transition">
+                    Login to Admin Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cart Drawer -->
+    <div id="cartDrawer" class="fixed inset-0 bg-black/50 z-50 hidden flex justify-end">
+        <div class="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
+            <div class="bg-[#0d5c36] text-white p-4 flex justify-between items-center">
+                <h2 class="font-bold text-lg"><i class="fa-solid fa-basket-shopping mr-2"></i> Your Basket</h2>
+                <button onclick="toggleCart()" class="text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-gray-100"></div>
+            <div class="p-4 bg-gray-50 border-t border-gray-200 space-y-3">
+                <div class="flex justify-between font-bold text-base">
+                    <span>Total Amount:</span>
+                    <span>₹<span id="cartTotal">0</span></span>
+                </div>
+                <button onclick="openUpiModal()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-3 rounded-xl shadow flex items-center justify-center space-x-2 transition">
+                    <i class="fa-solid fa-indian-rupee-sign text-lg"></i>
+                    <span>Place Order (Pay via UPI)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UPI Payment Modal (Details First -> QR Payment -> Order Confirmed) -->
+    <div id="upiModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3 max-h-[95vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-black text-base text-gray-900">Checkout & UPI Payment</h3>
+                <button onclick="closeUpiModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <!-- Order Summary -->
+            <div id="upiOrderSummary" class="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-left text-[11px] text-gray-700 max-h-24 overflow-y-auto space-y-1"></div>
+
+            <div>
+                <p class="text-xs text-gray-500">Total Amount to Pay</p>
+                <p class="text-2xl font-black text-[#0d5c36]">₹<span id="upiAmountText">0</span></p>
+            </div>
+
+            <!-- Step 1: Customer Details Form -->
+            <div id="customerDetailsSection" class="text-left space-y-2.5 border-t pt-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-700 mb-1">Customer Name:</label>
+                    <input type="text" id="customerName" placeholder="Aapka poora naam"
+                        oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-700 mb-1">Mobile / WhatsApp Number (10-digit):</label>
+                    <input type="tel" id="customerPhone" maxlength="10" placeholder="e.g. 9876543210"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-[#84c225] focus:outline-none">
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-[11px] font-bold text-gray-700">Delivery Location / Address:</label>
+                        <button type="button" onclick="getCurrentLocation()" class="text-[10px] font-bold text-[#0d5c36] hover:underline flex items-center space-x-1">
+                            <i class="fa-solid fa-location-crosshairs"></i>
+                            <span>Use GPS</span>
+                        </button>
+                    </div>
+                    <textarea id="customerLocation" rows="3" placeholder="House No., Colony, Landmark, Jaipur"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-[#84c225] focus:outline-none"></textarea>
+                </div>
+
+                <button onclick="unlockPaymentSection()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl shadow text-xs transition">
+                    Proceed to Payment
+                </button>
+            </div>
+
+            <!-- Step 2: UPI Payment Section (Hidden until details are filled) -->
+            <div id="paymentSection" class="hidden space-y-3 border-t pt-3">
+                <p class="text-xs font-bold text-gray-700 bg-gray-100 py-1 px-3 rounded-full inline-block">
+                    UPI ID: <span id="upiIdDisplay"></span>
+                </p>
+
+                <div class="flex justify-center">
+                    <img id="upiQrImg" src="" alt="UPI QR Code" class="w-36 h-36 border-2 border-gray-200 rounded-xl p-1.5 bg-white shadow-sm">
+                </div>
+
+                <a id="upiPayLink" href="#" class="w-full bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>Open UPI App to Pay</span>
+                </a>
+
+                <button onclick="markOrderConfirmed()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Payment Completed</span>
+                </button>
+            </div>
+
+            <!-- Step 3: Order Confirmed Screen (QR Code hidden & cleared) -->
+            <div id="orderConfirmedSection" class="hidden space-y-3 border-t pt-4 pb-2 text-center">
+                <div class="flex justify-center">
+                    <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl shadow-sm">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                </div>
+                <h4 class="text-xl font-black text-green-700">Order has been confirmed!</h4>
+                <p class="text-xs text-gray-600" id="confirmedDetailsText"></p>
+                <button onclick="closeAndResetStore()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl shadow text-xs transition">
+                    Continue Shopping
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script>
+        // Disable Right-Click and DevTools shortcuts
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('keydown', e => {
+            if (
+                e.key === 'F12' ||
+                (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+                (e.ctrlKey && (e.key === 'u' || e.key === 'U'))
+            ) {
+                e.preventDefault();
+            }
+        });
+
+        // Base64 Encoded UPI ID (omksm2019@oksbi)
+        const _encodedUpi = "b21rc20yMDE5QG9rc2Jp";
+        function getUpiId() {
+            return atob(_encodedUpi);
+        }
+
+        const defaultProducts = [
+            { id: 1, name: "Tomato - Hybrid (Loose)", category: "Fresh Vegetables", price: 45, mrp: 60, size: "1 kg", image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80", rating: 4.2 },
+            { id: 2, name: "Onion (Loose)", category: "Fresh Vegetables", price: 38, mrp: 50, size: "1 kg", image: "https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=600&q=80", rating: 4.3 },
+            { id: 3, name: "Potato (Loose)", category: "Fresh Vegetables", price: 32, mrp: 40, size: "1 kg", image: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=600&q=80", rating: 4.1 },
+            { id: 4, name: "Banana - Robusta", category: "Fresh Fruits", price: 55, mrp: 70, size: "1 kg", image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=600&q=80", rating: 4.5 },
+            { id: 5, name: "Capsicum - Green", category: "Fresh Vegetables", price: 40, mrp: 55, size: "500 g", image: "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=600&q=80", rating: 4.0 },
+            { id: 6, name: "Apple - Royal Gala", category: "Fresh Fruits", price: 220, mrp: 300, size: "1 kg", image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=600&q=80", rating: 4.6 },
+            { id: 7, name: "Carrot - Orange", category: "Fresh Vegetables", price: 50, mrp: 65, size: "1 kg", image: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=600&q=80", rating: 4.4 },
+            { id: 8, name: "Cucumber - Green", category: "Fresh Vegetables", price: 30, mrp: 42, size: "1 kg", image: "https://images.unsplash.com/photo-1449300079323-02e209ed9d3a?auto=format&fit=crop&w=600&q=80", rating: 4.1 },
+            { id: 9, name: "Lemon (Nimbu)", category: "Fresh Vegetables", price: 35, mrp: 48, size: "250 g", image: "https://images.unsplash.com/photo-1535759037177-1f29379555cb?auto=format&fit=crop&w=600&q=80", rating: 4.5 },
+            { id: 10, name: "Pomegranate (Anar)", category: "Fresh Fruits", price: 160, mrp: 210, size: "1 kg", image: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=600&q=80", rating: 4.7 },
+            { id: 11, name: "Cauliflower - Fresh", category: "Fresh Vegetables", price: 35, mrp: 48, size: "1 pc (approx 500g)", image: "https://images.unsplash.com/photo-1568584712270-d2e38202824e?auto=format&fit=crop&w=600&q=80", rating: 4.3 },
+            { id: 12, name: "Cabbage - Green", category: "Fresh Vegetables", price: 28, mrp: 38, size: "1 pc (approx 600g)", image: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=600&q=80", rating: 4.0 },
+            { id: 13, name: "Fresh Spinach (Palak)", category: "Fresh Vegetables", price: 20, mrp: 30, size: "250 g", image: "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=600&q=80", rating: 4.4 },
+            { id: 14, name: "Green Chilli (Hari Mirch)", category: "Fresh Vegetables", price: 18, mrp: 25, size: "200 g", image: "https://images.unsplash.com/photo-1588258219512-68e0bc1a9b2b?auto=format&fit=crop&w=600&q=80", rating: 4.6 },
+            { id: 15, name: "Mango - Alphonso", category: "Fresh Fruits", price: 350, mrp: 450, size: "1 kg", image: "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=600&q=80", rating: 4.9 },
+            { id: 16, name: "Papaya - Raw & Ripened", category: "Fresh Fruits", price: 60, mrp: 85, size: "1 pc (approx 1 kg)", image: "https://images.unsplash.com/photo-1517282031656-42c4ad8c0765?auto=format&fit=crop&w=600&q=80", rating: 4.3 },
+            { id: 17, name: "Watermelon", category: "Fresh Fruits", price: 50, mrp: 75, size: "1 pc (approx 2 kg)", image: "https://images.unsplash.com/photo-1587049352847-4a222e784d38?auto=format&fit=crop&w=600&q=80", rating: 4.5 },
+            { id: 18, name: "Ginger (Adrak)", category: "Fresh Vegetables", price: 40, mrp: 55, size: "250 g", image: "https://images.unsplash.com/photo-1615485500704-8e990f9900f1?auto=format&fit=crop&w=600&q=80", rating: 4.4 },
+            { id: 19, name: "Broccoli", category: "Fresh Vegetables", price: 60, mrp: 85, size: "1 pc (approx 300g)", image: "https://images.unsplash.com/photo-1550989460-0adf9ea622e2?auto=format&fit=crop&w=600&q=80", rating: 4.5 },
+            { id: 20, name: "Kiwi - Green", category: "Fresh Fruits", price: 120, mrp: 160, size: "3 pcs pack", image: "https://images.unsplash.com/photo-1585059896263-56f1f42b3644?auto=format&fit=crop&w=600&q=80", rating: 4.7 },
+            { id: 21, name: "Dragon Fruit", category: "Fresh Fruits", price: 140, mrp: 190, size: "1 pc (approx 350g)", image: "https://images.unsplash.com/photo-1527324793205-d2272c4737d2?auto=format&fit=crop&w=600&q=80", rating: 4.6 },
+            { id: 22, name: "Sweet Corn", category: "Fresh Vegetables", price: 35, mrp: 50, size: "2 pcs", image: "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=600&q=80", rating: 4.3 },
+            { id: 23, name: "Mosambi (Sweet Lime)", category: "Fresh Fruits", price: 80, mrp: 110, size: "1 kg", image: "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=600&q=80", rating: 4.4 },
+            { id: 24, name: "Fresh Mushroom - Button", category: "Fresh Vegetables", price: 55, mrp: 75, size: "200 g pack", image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80", rating: 4.5 }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('omksm_products_v3')) || defaultProducts;
+        let cart = [];
+        let activeCategories = { 'All': true, 'Fresh Vegetables': true, 'Fresh Fruits': true };
+        let searchQuery = '';
+        let isAdminView = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderProducts();
+            updateCart();
+            renderAdminTable();
+        });
+
+        function promptAdminPassword() {
+            if (isAdminView) {
+                toggleView();
+                return;
+            }
+            document.getElementById('passwordModal').classList.remove('hidden');
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('adminPasswordInput').focus();
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            document.getElementById('adminPasswordInput').value = '';
+        }
+
+        function verifyPassword(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('adminPasswordInput').value;
+            if (pwd === '7777') {
+                closePasswordModal();
+                toggleView();
+            } else {
+                alert("Incorrect password!");
+                document.getElementById('adminPasswordInput').value = '';
+            }
+        }
+
+        function toggleView() {
+            isAdminView = !isAdminView;
+            const storeView = document.getElementById('storeView');
+            const adminView = document.getElementById('adminView');
+            const toggleBtn = document.getElementById('viewToggleBtn');
+            const searchContainer = document.getElementById('searchContainer');
+            const cartBtn = document.getElementById('cartBtn');
+
+            if (isAdminView) {
+                storeView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                toggleBtn.innerText = "Exit Admin Panel";
+                searchContainer.classList.add('hidden');
+                cartBtn.classList.add('hidden');
+                renderAdminTable();
+            } else {
+                storeView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                toggleBtn.innerText = "Admin Panel Login";
+                searchContainer.classList.remove('hidden');
+                cartBtn.classList.remove('hidden');
+                renderProducts();
+            }
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            const filtered = products.filter(p => {
+                const matchCat = activeCategories['All'] || activeCategories[p.category];
+                const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchCat && matchSearch;
+            });
+
+            document.getElementById('itemCountLabel').innerText = `Showing ${filtered.length} items`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500">No products found.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const cartItem = cart.find(item => item.id === p.id);
+                const qty = cartItem ? cartItem.qty : 0;
+
+                return `
+                    <div class="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition">
+                        <div>
+                            <div class="h-32 sm:h-36 w-full rounded-lg overflow-hidden mb-3 bg-gray-50">
+                                <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover hover:scale-105 transition duration-300">
+                            </div>
+                            <span class="text-[10px] bg-orange-100 text-orange-700 font-bold px-2 py-0.5 rounded">25% OFF</span>
+                            <h3 class="font-bold text-xs sm:text-sm text-gray-800 mt-2 line-clamp-2">${p.name}</h3>
+                            <p class="text-[11px] sm:text-xs text-gray-400 mt-0.5">${p.size}</p>
+                        </div>
+                        <div class="mt-3 sm:mt-4">
+                            <div class="flex items-baseline space-x-2 mb-2 sm:mb-3">
+                                <span class="text-sm sm:text-base font-black text-gray-900">₹${p.price}</span>
+                                <span class="text-[11px] sm:text-xs text-gray-400 line-through">₹${p.mrp}</span>
+                            </div>
+                            ${qty === 0 ? `
+                                <button onclick="addToCart(${p.id})" class="w-full bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold py-2 rounded-lg text-[11px] sm:text-xs uppercase shadow">
+                                    Add to Basket
+                                </button>
+                            ` : `
+                                <div class="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg p-1">
+                                    <button onclick="changeQty(${p.id}, -1)" class="w-7 h-7 bg-white text-green-800 rounded font-bold shadow-xs">-</button>
+                                    <span class="font-bold text-xs text-green-900">${qty} in Basket</span>
+                                    <button onclick="changeQty(${p.id}, 1)" class="w-7 h-7 bg-white text-green-800 rounded font-bold shadow-xs">+</button>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('adminProductTable');
+            document.getElementById('adminTotalCount').innerText = `${products.length} items`;
+
+            tbody.innerHTML = products.map(p => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3 flex items-center space-x-2">
+                        <img src="${p.image}" class="w-9 h-9 object-cover bg-gray-50 rounded border">
+                        <div>
+                            <p class="font-bold text-gray-800">${p.name}</p>
+                            <p class="text-[11px] text-gray-400">${p.size}</p>
+                        </div>
+                    </td>
+                    <td class="p-3 text-gray-600">${p.category}</td>
+                    <td class="p-3 font-bold text-gray-900">₹${p.price} <span class="text-gray-400 font-normal line-through text-[10px]">₹${p.mrp}</span></td>
+                    <td class="p-3 space-x-1">
+                        <button onclick="editProduct(${p.id})" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2.5 py-1.5 rounded-lg font-bold text-xs transition">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteProduct(${p.id})" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg font-bold text-xs transition">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function handleSaveProduct(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editProductId').value;
+            const name = document.getElementById('newProdName').value;
+            const category = document.getElementById('newProdCat').value;
+            const price = parseFloat(document.getElementById('newProdPrice').value);
+            const mrp = parseFloat(document.getElementById('newProdMrp').value);
+            const size = document.getElementById('newProdSize').value;
+            const fileInput = document.getElementById('newProdImageFile');
+            const existingImage = document.getElementById('existingImage').value;
+
+            const saveRecord = (imageUrl) => {
+                if (editId) {
+                    const index = products.findIndex(p => p.id == editId);
+                    if (index !== -1) {
+                        products[index] = {
+                            id: Number(editId),
+                            name,
+                            category,
+                            price,
+                            mrp,
+                            size,
+                            image: imageUrl || existingImage,
+                            rating: products[index].rating || 4.5
+                        };
+                    }
+                    alert("Product updated successfully!");
+                } else {
+                    const newProduct = {
+                        id: Date.now(),
+                        name,
+                        category,
+                        price,
+                        mrp,
+                        size,
+                        image: imageUrl || "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
+                        rating: 4.5
+                    };
+                    products.push(newProduct);
+                    alert("Product added successfully!");
+                }
+
+                localStorage.setItem('omksm_products_v3', JSON.stringify(products));
+                renderAdminTable();
+                renderProducts();
+                resetForm();
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(uploadEvent) {
+                    saveRecord(uploadEvent.target.result);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                saveRecord(existingImage);
+            }
+        }
+
+        function editProduct(id) {
+            const p = products.find(prod => prod.id === id);
+            if (!p) return;
+
+            document.getElementById('editProductId').value = p.id;
+            document.getElementById('existingImage').value = p.image;
+            document.getElementById('newProdName').value = p.name;
+            document.getElementById('newProdCat').value = p.category;
+            document.getElementById('newProdPrice').value = p.price;
+            document.getElementById('newProdMrp').value = p.mrp;
+            document.getElementById('newProdSize').value = p.size;
+            document.getElementById('newProdImageFile').value = '';
+
+            document.getElementById('formTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-blue-600 mr-2"></i> Edit Product (ID: ${p.id})`;
+            document.getElementById('saveBtn').innerText = "Update Product";
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('editProductId').value = '';
+            document.getElementById('existingImage').value = '';
+            document.querySelector('#adminView form').reset();
+            document.getElementById('formTitle').innerHTML = `<i class="fa-solid fa-plus-circle text-[#84c225] mr-2"></i> Add New Product`;
+            document.getElementById('saveBtn').innerText = "Add Product";
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        function deleteProduct(id) {
+            if (confirm("Are you sure you want to delete this product?")) {
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('omksm_products_v3', JSON.stringify(products));
+                renderAdminTable();
+                renderProducts();
+            }
+        }
+
+        function addToCart(id) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.qty += 1;
+            } else {
+                cart.push({ id, qty: 1 });
+            }
+            renderProducts();
+            updateCart();
+        }
+
+        function changeQty(id, delta) {
+            const index = cart.findIndex(i => i.id === id);
+            if (index !== -1) {
+                cart[index].qty += delta;
+                if (cart[index].qty <= 0) {
+                    cart.splice(index, 1);
+                }
+            }
+            renderProducts();
+            updateCart();
+        }
+
+        // Remove single item completely from basket
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            renderProducts();
+            updateCart();
+        }
+
+        function updateCart() {
+            let totalItems = 0;
+            let subtotal = 0;
+
+            cart.forEach(item => {
+                const p = products.find(prod => prod.id === item.id);
+                if (p) {
+                    totalItems += item.qty;
+                    subtotal += p.price * item.qty;
+                }
+            });
+
+            document.getElementById('cartCount').innerText = totalItems;
+            document.getElementById('cartTotal').innerText = subtotal;
+
+            const cartList = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                cartList.innerHTML = `<div class="text-center py-12 text-gray-400 text-sm">Your basket is empty.</div>`;
+                return;
+            }
+
+            cartList.innerHTML = cart.map(item => {
+                const p = products.find(prod => prod.id === item.id);
+                if (!p) return '';
+                return `
+                    <div class="pt-3 flex items-center space-x-3">
+                        <img src="${p.image}" class="w-12 h-12 object-cover bg-gray-50 rounded border shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-xs font-bold text-gray-800 truncate">${p.name}</h4>
+                            <p class="text-[11px] text-gray-500">₹${p.price} x ${item.qty}</p>
+                            <div class="flex items-center space-x-2 mt-1">
+                                <button onclick="changeQty(${p.id}, -1)" class="w-5 h-5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-bold leading-none">-</button>
+                                <span class="text-xs font-bold">${item.qty}</span>
+                                <button onclick="changeQty(${p.id}, 1)" class="w-5 h-5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-bold leading-none">+</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end space-y-1.5">
+                            <span class="font-bold text-sm text-gray-900">₹${p.price * item.qty}</span>
+                            <button onclick="removeFromCart(${p.id})" title="Remove item" class="text-red-500 hover:text-red-700 text-xs flex items-center space-x-1">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>Remove</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleCart() {
+            document.getElementById('cartDrawer').classList.toggle('hidden');
+        }
+
+        function filterCategory(cat, checked) {
+            if (cat === 'All') {
+                activeCategories['All'] = checked;
+                activeCategories['Fresh Vegetables'] = checked;
+                activeCategories['Fresh Fruits'] = checked;
+            } else {
+                activeCategories[cat] = checked;
+                activeCategories['All'] = false;
+            }
+            renderProducts();
+        }
+
+        function handleSearch(e) {
+            searchQuery = e.target.value;
+            renderProducts();
+        }
+
+        // Auto-fill Full Address + Google Maps Link using GPS (Reverse Geocoding)
+        async function getCurrentLocation() {
+            const locInput = document.getElementById('customerLocation');
+            if (!navigator.geolocation) {
+                alert("Aapke browser mein GPS support nahi hai. Please address manually type karein.");
+                return;
+            }
+
+            locInput.value = "Address fetch ho raha hai, please wait...";
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    const mapLink = `https://maps.google.com/?q=${lat},${lng}`;
+
+                    try {
+                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);
+                        const data = await res.json();
+
+                        if (data && data.display_name) {
+                            locInput.value = `${data.display_name}\nMap: ${mapLink}`;
+                        } else {
+                            locInput.value = `Map: ${mapLink}`;
+                        }
+                    } catch (error) {
+                        locInput.value = `Map: ${mapLink}`;
+                    }
+                },
+                () => {
+                    locInput.value = "";
+                    alert("Location access allow nahi kiya gaya. Please address manually likhein.");
+                    locInput.placeholder = "House No., Colony, Landmark, Jaipur";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function openUpiModal() {
+            if (cart.length === 0) {
+                alert("Your basket is empty!");
+                return;
+            }
+
+            const total = document.getElementById('cartTotal').innerText;
+            document.getElementById('upiAmountText').innerText = total;
+
+            const summaryDiv = document.getElementById('upiOrderSummary');
+            summaryDiv.innerHTML = `<p class="font-bold text-gray-900 mb-1">Order Summary:</p>` + cart.map(item => {
+                const p = products.find(prod => prod.id === item.id);
+                if (!p) return '';
+                return `<div class="flex justify-between"><span>${p.name} x ${item.qty}</span><span class="font-bold">₹${p.price * item.qty}</span></div>`;
+            }).join('');
+
+            // Reset modal state: show details form, hide payment QR & confirmed screen
+            document.getElementById('customerDetailsSection').classList.remove('hidden');
+            document.getElementById('paymentSection').classList.add('hidden');
+            document.getElementById('orderConfirmedSection').classList.add('hidden');
+            document.getElementById('upiModal').classList.remove('hidden');
+        }
+
+        function closeUpiModal() {
+            document.getElementById('upiModal').classList.add('hidden');
+        }
+
+        function validateCustomerDetails() {
+            const custName = document.getElementById('customerName').value.trim();
+            const custPhone = document.getElementById('customerPhone').value.trim();
+            const custLocation = document.getElementById('customerLocation').value.trim();
+
+            if (!custName) {
+                alert("Please enter your Name!");
+                document.getElementById('customerName').focus();
+                return null;
+            }
+            if (!/^[a-zA-Z\s]+$/.test(custName)) {
+                alert("Customer Name mein numbers ya special characters allowed nahi hain. Sirf letters likhein!");
+                document.getElementById('customerName').focus();
+                return null;
+            }
+            if (custPhone.length !== 10 || isNaN(custPhone)) {
+                alert("Please enter a valid 10-digit WhatsApp number!");
+                document.getElementById('customerPhone').focus();
+                return null;
+            }
+            if (!custLocation) {
+                alert("Please enter your Delivery Location / Address!");
+                document.getElementById('customerLocation').focus();
+                return null;
+            }
+            return { custName, custPhone, custLocation };
+        }
+
+        function unlockPaymentSection() {
+            const details = validateCustomerDetails();
+            if (!details) return;
+
+            const total = document.getElementById('cartTotal').innerText;
+            const upiId = getUpiId();
+            const payeeName = encodeURIComponent("OM KSM Fruits & Vegetables");
+            const note = encodeURIComponent(`Order by ${details.custName} (${details.custPhone})`);
+
+            const upiUrl = `upi://pay?pa=${upiId}&pn=${payeeName}&am=${total}&cu=INR&tn=${note}`;
+
+            document.getElementById('upiIdDisplay').innerText = upiId;
+            document.getElementById('upiPayLink').href = upiUrl;
+            document.getElementById('upiQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
+
+            // Hide form & show QR + UPI button
+            document.getElementById('customerDetailsSection').classList.add('hidden');
+            document.getElementById('paymentSection').classList.remove('hidden');
+        }
+
+        function markOrderConfirmed() {
+            const custName = document.getElementById('customerName').value.trim();
+            const custPhone = document.getElementById('customerPhone').value.trim();
+            const total = document.getElementById('cartTotal').innerText;
+
+            // Hide payment section and clear QR code so it cannot be highlighted or rescanned
+            document.getElementById('paymentSection').classList.add('hidden');
+            document.getElementById('upiQrImg').src = "";
+
+            // Show order confirmed message
+            document.getElementById('confirmedDetailsText').innerText =
+                `Thank you, ${custName}! Aapka ₹${total} ka order confirm ho gaya hai. Hum jald hi ${custPhone} par sampark karenge.`;
+            document.getElementById('orderConfirmedSection').classList.remove('hidden');
+
+            // Empty cart
+            cart = [];
+            renderProducts();
+            updateCart();
+        }
+
+        function closeAndResetStore() {
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerPhone').value = '';
+            document.getElementById('customerLocation').value = '';
+            closeUpiModal();
+            toggleCart();
+        }
+    </script>
+</body>
+</html>
