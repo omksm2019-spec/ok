@@ -4,15 +4,18 @@ const PRICES = {1:12,2:20,3:8,4:55,5:40,6:220,7:50,8:30,9:35,10:160,11:35,12:28,
   13:20,14:18,15:350,16:60,17:50,18:40,19:60,20:120,21:140,22:35,23:80,24:55};
 
 const CORS = {
-  "Access-Control-Allow-Origin": "https://omksm2019-spec.github.io",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const reply = (data, status = 200) => Response.json(data, { status, headers: CORS });
+// Sirf in websites se request allow hogi
+const SITES = ["https://omksm2019-spec.github.io", "https://ok.omksm2019-fa2.workers.dev"];
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
+    const origin = request.headers.get("Origin");
+    const headers = { ...CORS, "Access-Control-Allow-Origin": SITES.includes(origin) ? origin : SITES[0] };
+    const reply = (data, status = 200) => Response.json(data, { status, headers });
+    if (request.method === "OPTIONS") return new Response(null, { headers });
     if (request.method !== "POST") return reply({ error: "POST only" }, 405);
     const path = new URL(request.url).pathname;
     const auth = "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
