@@ -256,6 +256,66 @@
         </div>
     </main>
 
+    <!-- Footer (Updated Email & Centered Copyright) -->
+    <footer class="bg-[#1b5e20] text-white mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
+                <!-- Column 1: OMKSM Links -->
+                <div>
+                    <h4 class="font-bold text-base mb-2">OMKSM</h4>
+                    <ul class="space-y-1.5 text-gray-100">
+                        <li>
+                            <button onclick="openInfoModal('about')" class="hover:underline text-left">About us</button>
+                        </li>
+                        <li>
+                            <button onclick="openInfoModal('refund')" class="hover:underline text-left">Return & refund policy</button>
+                        </li>
+                        <li>
+                            <button onclick="openInfoModal('terms')" class="hover:underline text-left">Terms & conditions</button>
+                        </li>
+                        <li>
+                            <button onclick="openInfoModal('privacy')" class="hover:underline text-left">Privacy policy</button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Column 2: Contact us -->
+                <div>
+                    <h4 class="font-bold text-base mb-2">Contact us</h4>
+                    <ul class="space-y-1.5 text-gray-100">
+                        <li>
+                            <a href="mailto:omksm2019@gmail.com" class="hover:underline">omksm2019@gmail.com</a>
+                        </li>
+                        <li>
+                            <a href="tel:+919057555576" class="hover:underline">+91 90575 55576</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Centered Copyright -->
+            <div class="border-t border-green-700 mt-6 pt-4 text-center text-sm text-gray-100">
+                <p>Copyrights © 2026 All Rights Reserved</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Info Modal (About / Refund / Terms / Privacy) -->
+    <div id="infoModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 id="infoModalTitle" class="font-bold text-lg text-[#0d5c36]"></h3>
+                <button onclick="closeInfoModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="infoModalBody" class="text-xs sm:text-sm text-gray-700 space-y-2 leading-relaxed"></div>
+            <button onclick="closeInfoModal()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl text-xs transition">
+                Close
+            </button>
+        </div>
+    </div>
+
     <!-- Password Modal -->
     <div id="passwordModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center hidden">
         <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl mx-4">
@@ -398,6 +458,38 @@
         const _encodedUpi = "b21rc20yMDE5QG9rc2Jp";
         function getUpiId() {
             return atob(_encodedUpi);
+        }
+
+        // Footer Info Modal Content
+        const infoContents = {
+            about: {
+                title: "About Us",
+                body: `<p>Welcome to <strong>OMKSM Fruits & Vegetables</strong> — Jaipur's trusted online store for farm-fresh fruits and vegetables.</p><p>We deliver freshly handpicked produce straight to your doorstep across Jaipur (302026 & nearby areas) with fast delivery and fair prices.</p>`
+            },
+            refund: {
+                title: "Return & Refund Policy",
+                body: `<p>Freshness is our priority. If you receive damaged or spoiled fruits/vegetables, please contact us on WhatsApp at <strong>+91 90575 55576</strong> within 2 hours of delivery with a photo.</p><p>We will arrange an immediate replacement or refund via UPI.</p>`
+            },
+            terms: {
+                title: "Terms & Conditions",
+                body: `<p>All prices listed are subject to daily market rates. Orders are confirmed after valid contact details and UPI payment.</p><p>Please ensure your delivery address and 10-digit WhatsApp number are accurate so our delivery partner can reach you smoothly.</p>`
+            },
+            privacy: {
+                title: "Privacy Policy",
+                body: `<p>We collect only your name, phone number, and delivery address to process and deliver your order.</p><p>Your details are never sold or shared with third parties. Cart data is stored locally in your browser.</p>`
+            }
+        };
+
+        function openInfoModal(key) {
+            const info = infoContents[key];
+            if (!info) return;
+            document.getElementById('infoModalTitle').innerText = info.title;
+            document.getElementById('infoModalBody').innerHTML = info.body;
+            document.getElementById('infoModal').classList.remove('hidden');
+        }
+
+        function closeInfoModal() {
+            document.getElementById('infoModal').classList.add('hidden');
         }
 
         const defaultProducts = [
