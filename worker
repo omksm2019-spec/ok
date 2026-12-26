@@ -1,10 +1,10 @@
 // Cloudflare Worker. Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET
 // Price list: keep it the same as the website (id: rupees)
-const PRICES = {1:45,2:38,3:32,4:55,5:40,6:220,7:50,8:30,9:35,10:160,11:35,12:28,
+const PRICES = {1:12,2:20,3:8,4:55,5:40,6:220,7:50,8:30,9:35,10:160,11:35,12:28,
   13:20,14:18,15:350,16:60,17:50,18:40,19:60,20:120,21:140,22:35,23:80,24:55};
 
 const CORS = {
-  "Access-Control-Allow-Origin": "*", // live hone par apni website ka URL likhein
+  "Access-Control-Allow-Origin": "https://omksm2019-spec.github.io",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
