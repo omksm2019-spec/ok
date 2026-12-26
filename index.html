@@ -16,6 +16,7 @@
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS for Excel (.xlsx) Export & Import -->
@@ -517,31 +518,13 @@
                 </button>
             </div>
 
-            <!-- Step 2: UPI Payment Section (Direct Payment Completed button, No UTR required) -->
+            <!-- Step 2: Razorpay Payment -->
             <div id="paymentSection" class="hidden space-y-3 border-t pt-3">
-                <p class="text-xs font-bold text-gray-700 bg-gray-100 py-1 px-3 rounded-full inline-block">
-                    UPI ID: <span id="upiIdDisplay"></span>
-                </p>
-
-                <div class="flex justify-center">
-                    <img id="upiQrImg" src="" alt="UPI QR Code" class="w-36 h-36 border-2 border-gray-200 rounded-xl p-1.5 bg-white shadow-sm">
-                </div>
-
-                <a id="upiPayLink" href="#"
-                   class="w-full bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
-                    <i class="fa-solid fa-mobile-screen-button"></i>
-                    <span>Open UPI App to Pay</span>
-                </a>
-
-                <p class="text-[10px] text-gray-500">
-                    Payment complete hone ke baad neeche button par click karein:
-                </p>
-
-                <button id="confirmPaymentBtn" onclick="markOrderConfirmed()"
-                        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
-                    <i class="fa-solid fa-circle-check"></i>
-                    <span>Payment Completed — Confirm Order</span>
+                <button id="rzpPayBtn" onclick="payWithRazorpay()"
+                        class="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white font-bold py-2.5 rounded-xl shadow text-xs">
+                    Pay with Razorpay (UPI / Card)
                 </button>
+                <p id="payStatus" class="text-xs text-gray-600"></p>
             </div>
 
             <!-- Step 3: Order Confirmed Screen (Bill + Logo + Weight kg/g/pc + WhatsApp + Print) -->
@@ -1381,20 +1364,10 @@
             const details = validateCustomerDetails();
             if (!details) return;
 
-            const total = document.getElementById('cartTotal').innerText;
-            const upiId = getUpiId();
-            const payeeName = encodeURIComponent("OM KSM Fruits & Vegetables");
-            const note = encodeURIComponent(`Order by ${details.custName} (${details.custPhone})`);
-
-            const upiUrl = `upi://pay?pa=${upiId}&pn=${payeeName}&am=${total}&cu=INR&tn=${note}`;
-
-            document.getElementById('upiIdDisplay').innerText = upiId;
-            document.getElementById('upiPayLink').href = upiUrl;
-            document.getElementById('upiQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
-
-            // Hide form & show QR + UPI button + Payment Completed button
             document.getElementById('customerDetailsSection').classList.add('hidden');
             document.getElementById('paymentSection').classList.remove('hidden');
+            document.getElementById('rzpPayBtn').disabled = false;
+            document.getElementById('payStatus').innerText = '';
         }
 
         // Serial Invoice Number Generator (OMKSM-0001, OMKSM-0002, ...)
@@ -1435,7 +1408,60 @@
             `;
         }
 
+        const API_URL = "https://YOUR-WORKER.workers.dev"; // apna Worker URL yahan
+        let paidInfo = null;
+
+        async function callApi(path, body) {
+            const r = await fetch(API_URL + path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+            if (!r.ok) throw new Error("Server error");
+            return r.json();
+        }
+
+        async function payWithRazorpay() {
+            const btn = document.getElementById('rzpPayBtn');
+            const status = document.getElementById('payStatus');
+            btn.disabled = true;
+            status.innerText = "";
+            try {
+                const order = await callApi("/create-order", { items: cart.map(i => ({ id: i.id, qty: i.qty })) });
+                const shown = Number(document.getElementById('cartTotal').innerText);
+                if (order.amount !== shown * 100) throw new Error("Price mismatch");
+                const rzp = new Razorpay({
+                    key: order.key,
+                    order_id: order.orderId,
+                    amount: order.amount,
+                    currency: "INR",
+                    name: "OM KSM Fruits & Vegetables",
+                    prefill: {
+                        name: document.getElementById('customerName').value.trim(),
+                        contact: document.getElementById('customerPhone').value.trim()
+                    },
+                    handler: async (res) => {
+                        status.innerText = "Payment check ho raha hai...";
+                        try {
+                            const v = await callApi("/verify", res);
+                            if (!v.paid) throw new Error();
+                            paidInfo = res.razorpay_payment_id;
+                            markOrderConfirmed();
+                        } catch (e) {
+                            status.innerText = "Payment verify nahi hua. Dobara pay na karein, store se sampark karein. ID: " + res.razorpay_payment_id;
+                        }
+                    },
+                    modal: { ondismiss: () => { btn.disabled = false; } }
+                });
+                rzp.open();
+            } catch (e) {
+                status.innerText = "Payment shuru nahi ho paya: " + e.message;
+                btn.disabled = false;
+            }
+        }
+
         function markOrderConfirmed() {
+            if (!paidInfo) return;
             const custName = document.getElementById('customerName').value.trim();
             const custPhone = document.getElementById('customerPhone').value.trim();
             const custLocation = document.getElementById('customerLocation').value.trim();
@@ -1459,7 +1485,7 @@
                 name: custName,
                 phone: custPhone,
                 address: custLocation,
-                items: `[${invoiceNo}] ${orderItemsText}`,
+                items: `[${invoiceNo}] [${paidInfo}] ${orderItemsText}`,
                 total: Number(total)
             });
             localStorage.setItem('omksm_orders_v1', JSON.stringify(orderLogs));
@@ -1487,7 +1513,8 @@
                     Delivery_Address: custLocation,
                     Order_Bill_Items: orderItemsText,
                     Total_Paid: `₹${total}`,
-                    Payment_Method: "UPI"
+                    Payment_Method: "Razorpay",
+                    Payment_ID: paidInfo
                 })
             }).catch(err => console.error("Bill email error:", err));
 
@@ -1501,7 +1528,7 @@
                 <div><strong>Date:</strong> ${orderTime}</div>
                 <div><strong>Name:</strong> ${custName} (${custPhone})</div>
                 <div class="border-t border-b py-1 my-1">${itemLines.map(l => `<div>${l}</div>`).join('')}</div>
-                <div class="font-bold text-right text-[#0d5c36]">Total: ₹${total} (UPI)</div>
+                <div class="font-bold text-right text-[#0d5c36]">Total: ₹${total}</div>
             `;
 
             // Printable / PDF Bill HTML (with Company Logo & exact total kg/g/pc)
@@ -1523,7 +1550,7 @@
                     <hr>
                     <div style="font-size:13px; line-height:1.8;">${itemLines.map(l => `<div>${l}</div>`).join('')}</div>
                     <hr>
-                    <h3 style="text-align:right; color:#0d5c36;">Total Paid: ₹${total} (UPI)</h3>
+                    <h3 style="text-align:right; color:#0d5c36;">Total Paid: ₹${total}</h3>
                     <p style="text-align:center; font-size:11px; color:#777; margin-top:20px;">Thank you for shopping with OMKSM!</p>
                 </body>
                 </html>
@@ -1541,14 +1568,15 @@
                 `--------------------------\n` +
                 `*Items:*\n${orderItemsMultiline}\n` +
                 `--------------------------\n` +
-                `*Total Paid: ₹${total} (UPI)*\n\n` +
+                `*Total Paid: ₹${total}*\n` +
+                `Payment ID: ${paidInfo}\n\n` +
                 `Thank you for your order!`;
             document.getElementById('sendBillWhatsAppBtn').href =
                 `https://wa.me/919057555576?text=${encodeURIComponent(waMsg)}`;
 
             // Hide payment section and clear QR code
             document.getElementById('paymentSection').classList.add('hidden');
-            document.getElementById('upiQrImg').src = "";
+            paidInfo = null;
 
             // Show order confirmed message
             document.getElementById('confirmedDetailsText').innerText =
