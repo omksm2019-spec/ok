@@ -1,0 +1,57 @@
+// Cloudflare Worker. Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET
+// Price list: keep it the same as the website (id: rupees)
+const PRICES = {1:45,2:38,3:32,4:55,5:40,6:220,7:50,8:30,9:35,10:160,11:35,12:28,
+  13:20,14:18,15:350,16:60,17:50,18:40,19:60,20:120,21:140,22:35,23:80,24:55};
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*", // live hone par apni website ka URL likhein
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (data, status = 200) => Response.json(data, { status, headers: CORS });
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
+    if (request.method !== "POST") return reply({ error: "POST only" }, 405);
+    const path = new URL(request.url).pathname;
+    const auth = "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
+    const api = async (url, body) => {
+      const r = await fetch("https://api.razorpay.com/v1/" + url, {
+        method: body ? "POST" : "GET",
+        headers: { Authorization: auth, "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      });
+      if (!r.ok) throw new Error("Razorpay error " + r.status);
+      return r.json();
+    };
+
+    try {
+      const data = await request.json();
+
+      if (path === "/create-order") {
+        let total = 0;
+        for (const { id, qty } of data.items) {
+          if (!PRICES[id] || !Number.isInteger(qty) || qty < 1) return reply({ error: "Invalid item" }, 400);
+          total += PRICES[id] * qty;
+        }
+        const order = await api("orders", { amount: total * 100, currency: "INR" });
+        return reply({ orderId: order.id, amount: order.amount, key: env.RAZORPAY_KEY_ID });
+      }
+
+      if (path === "/verify") {
+        const { razorpay_order_id: oid, razorpay_payment_id: pid, razorpay_signature: sig } = data;
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.RAZORPAY_KEY_SECRET),
+          { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${oid}|${pid}`));
+        const expected = [...new Uint8Array(mac)].map(b => b.toString(16).padStart(2, "0")).join("");
+        if (expected !== sig) return reply({ paid: false }, 400);
+        const p = await api("payments/" + encodeURIComponent(pid));
+        return reply({ paid: p.order_id === oid && p.status === "captured", amount: p.amount });
+      }
+      return reply({ error: "Not found" }, 404);
+    } catch (e) {
+      return reply({ error: e.message }, 500);
+    }
+  },
+};
