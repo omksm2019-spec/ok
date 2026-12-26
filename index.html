@@ -253,7 +253,7 @@
                                 <th class="p-3">Customer Name</th>
                                 <th class="p-3">Mobile</th>
                                 <th class="p-3">Address</th>
-                                <th class="p-3">Items (with kg/unit)</th>
+                                <th class="p-3">Items (with kg/g/pc)</th>
                                 <th class="p-3">Total</th>
                             </tr>
                         </thead>
@@ -544,7 +544,7 @@
                 </button>
             </div>
 
-            <!-- Step 3: Order Confirmed Screen (Bill + Logo + Weight/kg + WhatsApp + Print) -->
+            <!-- Step 3: Order Confirmed Screen (Bill + Logo + Weight kg/g/pc + WhatsApp + Print) -->
             <div id="orderConfirmedSection" class="hidden space-y-3 border-t pt-4 pb-2 text-center">
                 <div class="flex justify-center">
                     <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl shadow-sm">
@@ -554,7 +554,7 @@
                 <h4 class="text-xl font-black text-green-700">Order has been confirmed!</h4>
                 <p class="text-xs text-gray-600" id="confirmedDetailsText"></p>
 
-                <!-- Generated Bill Preview (with Company Logo & kg/unit) -->
+                <!-- Generated Bill Preview (with Company Logo & exact total kg/g/pc) -->
                 <div id="billPreviewBox" class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 text-left text-[11px] text-gray-700 space-y-1 max-h-48 overflow-y-auto font-mono"></div>
 
                 <a id="sendBillWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer"
@@ -594,6 +594,35 @@
         const _encodedUpi = "b21rc20yMDE5QG9rc2Jp";
         function getUpiId() {
             return atob(_encodedUpi);
+        }
+
+        // Total weight calculate karke kg / g / pcs mein dikhane ke liye
+        function getFormattedTotalWeight(sizeStr, qty) {
+            const s = String(sizeStr || '').toLowerCase();
+            const match = s.match(/(\d+(?:\.\d+)?)\s*(kg|g|gm|gram|grams|pc|pcs|pack)?/i);
+            if (!match) return `${qty} x ${sizeStr}`;
+
+            const val = parseFloat(match[1]);
+            const unit = (match[2] || '').toLowerCase();
+
+            if (unit === 'kg') {
+                const totalKg = +(val * qty).toFixed(2);
+                return `${totalKg} kg`;
+            } else if (unit === 'g' || unit === 'gm' || unit === 'gram' || unit === 'grams') {
+                const totalGrams = val * qty;
+                if (totalGrams >= 1000) {
+                    const kg = +(totalGrams / 1000).toFixed(2);
+                    return `${kg} kg`;
+                }
+                return `${totalGrams} g`;
+            } else if (unit === 'pc' || unit === 'pcs') {
+                const totalPcs = val * qty;
+                return `${totalPcs} ${totalPcs > 1 ? 'pcs' : 'pc'}`;
+            } else if (unit === 'pack') {
+                const totalPacks = val * qty;
+                return `${totalPacks} ${totalPacks > 1 ? 'packs' : 'pack'}`;
+            }
+            return `${qty} x ${sizeStr}`;
         }
 
         // Copy / Cut / ContextMenu block for Info Modal
@@ -789,11 +818,11 @@
                 "Customer Name": o.name || "",
                 "Mobile": o.phone || "",
                 "Address": o.address || "",
-                "Items (with kg/unit)": o.items || "",
+                "Items (with kg/g/pc)": o.items || "",
                 "Total (₹)": Number(o.total || 0)
             }));
             const wsOrders = XLSX.utils.json_to_sheet(
-                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items (with kg/unit)": "", "Total (₹)": "" }]
+                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items (with kg/g/pc)": "", "Total (₹)": "" }]
             );
             wsOrders['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 15 }, { wch: 35 }, { wch: 45 }, { wch: 12 }];
             XLSX.utils.book_append_sheet(wb, wsOrders, "Order Details");
@@ -1198,12 +1227,13 @@
             cartList.innerHTML = cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
                 if (!p) return '';
+                const totalWeight = getFormattedTotalWeight(p.size, item.qty);
                 return `
                     <div class="pt-3 flex items-center space-x-3">
                         <img src="${p.image}" class="w-12 h-12 object-cover bg-gray-50 rounded border shrink-0">
                         <div class="flex-1 min-w-0">
                             <h4 class="text-xs font-bold text-gray-800 truncate">${p.name}</h4>
-                            <p class="text-[11px] text-gray-500">₹${p.price} (${p.size}) x ${item.qty}</p>
+                            <p class="text-[11px] text-gray-500">₹${p.price}/${p.size} · Total: <strong>${totalWeight}</strong></p>
                             <div class="flex items-center space-x-2 mt-1">
                                 <button onclick="changeQty(${p.id}, -1)" class="w-5 h-5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-bold leading-none">-</button>
                                 <span class="text-xs font-bold">${item.qty}</span>
@@ -1304,7 +1334,8 @@
             summaryDiv.innerHTML = `<p class="font-bold text-gray-900 mb-1">Order Summary:</p>` + cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
                 if (!p) return '';
-                return `<div class="flex justify-between"><span>${p.name} (${p.size}) x ${item.qty}</span><span class="font-bold">₹${p.price * item.qty}</span></div>`;
+                const totalWeight = getFormattedTotalWeight(p.size, item.qty);
+                return `<div class="flex justify-between"><span>${p.name} — ${totalWeight}</span><span class="font-bold">₹${p.price * item.qty}</span></div>`;
             }).join('');
 
             // Reset modal state: show details form, hide payment QR & confirmed screen
@@ -1412,15 +1443,17 @@
             const orderTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
             const invoiceNo = getNextInvoiceNumber();
 
-            // Ordered items ki details (with kg / g / pc size)
+            // Ordered items ki details (with total kg / g / pcs calculation)
             const itemLines = cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
-                return p ? `${p.name} (${p.size}) x ${item.qty} = ₹${p.price * item.qty}` : '';
+                if (!p) return '';
+                const totalWeight = getFormattedTotalWeight(p.size, item.qty);
+                return `${p.name} — ${totalWeight} = ₹${p.price * item.qty}`;
             }).filter(Boolean);
             const orderItemsText = itemLines.join(', ');
             const orderItemsMultiline = itemLines.join('\n');
 
-            // Admin Dashboard mein order save karein (No UTR, includes kg/unit)
+            // Admin Dashboard mein order save karein (No UTR, includes kg/g/pc)
             orderLogs.push({
                 time: orderTime,
                 name: custName,
@@ -1438,7 +1471,7 @@
             }
             renderAdminDashboard();
 
-            // 1. Bill Email (omksm2019@gmail.com) par send karein (No UTR, includes kg/unit)
+            // 1. Bill Email (omksm2019@gmail.com) par send karein (No UTR, includes kg/g/pc)
             fetch("https://formsubmit.co/ajax/omksm2019@gmail.com", {
                 method: "POST",
                 headers: {
@@ -1458,7 +1491,7 @@
                 })
             }).catch(err => console.error("Bill email error:", err));
 
-            // 2. Modal ke andar Bill Preview (with Company Logo & kg/unit, No UTR)
+            // 2. Modal ke andar Bill Preview (with Company Logo & exact total kg/g/pc)
             document.getElementById('billPreviewBox').innerHTML = `
                 <div class="text-center border-b pb-2 mb-1.5">
                     ${getBillLogoSvg(52)}
@@ -1471,7 +1504,7 @@
                 <div class="font-bold text-right text-[#0d5c36]">Total: ₹${total} (UPI)</div>
             `;
 
-            // Printable / PDF Bill HTML (with Company Logo & kg/unit, No UTR)
+            // Printable / PDF Bill HTML (with Company Logo & exact total kg/g/pc)
             lastGeneratedBillHtml = `
                 <html>
                 <head><title>Invoice ${invoiceNo}</title></head>
@@ -1496,7 +1529,7 @@
                 </html>
             `;
 
-            // 3. WhatsApp Bill Link (Store Number: 919057555576, No UTR, includes kg/unit)
+            // 3. WhatsApp Bill Link (Store Number: 919057555576, exact total kg/g/pc)
             const waMsg =
                 `*OM KSM FRUITS & VEGETABLES — BILL*\n` +
                 `Invoice No: ${invoiceNo}\n` +
