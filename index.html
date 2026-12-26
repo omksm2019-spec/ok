@@ -253,7 +253,7 @@
                                 <th class="p-3">Customer Name</th>
                                 <th class="p-3">Mobile</th>
                                 <th class="p-3">Address</th>
-                                <th class="p-3">Items</th>
+                                <th class="p-3">Items (with kg/g/pc)</th>
                                 <th class="p-3">Total</th>
                             </tr>
                         </thead>
@@ -468,7 +468,7 @@
         </div>
     </div>
 
-    <!-- UPI Payment Modal (Details First -> QR Payment -> Order Confirmed + Bill) -->
+    <!-- UPI Payment Modal (Details First -> QR Payment -> Payment Completed -> Order Confirmed + Bill) -->
     <div id="upiModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3 max-h-[95vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
@@ -517,7 +517,7 @@
                 </button>
             </div>
 
-            <!-- Step 2: UPI Payment Section (Hidden until details are filled) -->
+            <!-- Step 2: UPI Payment Section (Direct Payment Completed button, No UTR required) -->
             <div id="paymentSection" class="hidden space-y-3 border-t pt-3">
                 <p class="text-xs font-bold text-gray-700 bg-gray-100 py-1 px-3 rounded-full inline-block">
                     UPI ID: <span id="upiIdDisplay"></span>
@@ -527,18 +527,24 @@
                     <img id="upiQrImg" src="" alt="UPI QR Code" class="w-36 h-36 border-2 border-gray-200 rounded-xl p-1.5 bg-white shadow-sm">
                 </div>
 
-                <a id="upiPayLink" href="#" class="w-full bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
+                <a id="upiPayLink" href="#"
+                   class="w-full bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
                     <i class="fa-solid fa-mobile-screen-button"></i>
                     <span>Open UPI App to Pay</span>
                 </a>
 
-                <button onclick="markOrderConfirmed()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
+                <p class="text-[10px] text-gray-500">
+                    Payment complete hone ke baad neeche button par click karein:
+                </p>
+
+                <button id="confirmPaymentBtn" onclick="markOrderConfirmed()"
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
                     <i class="fa-solid fa-circle-check"></i>
-                    <span>Payment Completed</span>
+                    <span>Payment Completed — Confirm Order</span>
                 </button>
             </div>
 
-            <!-- Step 3: Order Confirmed Screen (Bill + WhatsApp + Print) -->
+            <!-- Step 3: Order Confirmed Screen (Bill + Logo + Weight kg/g/pc + WhatsApp + Print) -->
             <div id="orderConfirmedSection" class="hidden space-y-3 border-t pt-4 pb-2 text-center">
                 <div class="flex justify-center">
                     <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl shadow-sm">
@@ -548,8 +554,8 @@
                 <h4 class="text-xl font-black text-green-700">Order has been confirmed!</h4>
                 <p class="text-xs text-gray-600" id="confirmedDetailsText"></p>
 
-                <!-- Generated Bill Preview -->
-                <div id="billPreviewBox" class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 text-left text-[11px] text-gray-700 space-y-1 max-h-40 overflow-y-auto font-mono"></div>
+                <!-- Generated Bill Preview (with Company Logo & exact total kg/g/pc) -->
+                <div id="billPreviewBox" class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 text-left text-[11px] text-gray-700 space-y-1 max-h-48 overflow-y-auto font-mono"></div>
 
                 <a id="sendBillWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer"
                    class="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
@@ -588,6 +594,35 @@
         const _encodedUpi = "b21rc20yMDE5QG9rc2Jp";
         function getUpiId() {
             return atob(_encodedUpi);
+        }
+
+        // Total weight calculate karke kg / g / pcs mein dikhane ke liye
+        function getFormattedTotalWeight(sizeStr, qty) {
+            const s = String(sizeStr || '').toLowerCase();
+            const match = s.match(/(\d+(?:\.\d+)?)\s*(kg|g|gm|gram|grams|pc|pcs|pack)?/i);
+            if (!match) return `${qty} x ${sizeStr}`;
+
+            const val = parseFloat(match[1]);
+            const unit = (match[2] || '').toLowerCase();
+
+            if (unit === 'kg') {
+                const totalKg = +(val * qty).toFixed(2);
+                return `${totalKg} kg`;
+            } else if (unit === 'g' || unit === 'gm' || unit === 'gram' || unit === 'grams') {
+                const totalGrams = val * qty;
+                if (totalGrams >= 1000) {
+                    const kg = +(totalGrams / 1000).toFixed(2);
+                    return `${kg} kg`;
+                }
+                return `${totalGrams} g`;
+            } else if (unit === 'pc' || unit === 'pcs') {
+                const totalPcs = val * qty;
+                return `${totalPcs} ${totalPcs > 1 ? 'pcs' : 'pc'}`;
+            } else if (unit === 'pack') {
+                const totalPacks = val * qty;
+                return `${totalPacks} ${totalPacks > 1 ? 'packs' : 'pack'}`;
+            }
+            return `${qty} x ${sizeStr}`;
         }
 
         // Copy / Cut / ContextMenu block for Info Modal
@@ -783,13 +818,13 @@
                 "Customer Name": o.name || "",
                 "Mobile": o.phone || "",
                 "Address": o.address || "",
-                "Items": o.items || "",
+                "Items (with kg/g/pc)": o.items || "",
                 "Total (₹)": Number(o.total || 0)
             }));
             const wsOrders = XLSX.utils.json_to_sheet(
-                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items": "", "Total (₹)": "" }]
+                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items (with kg/g/pc)": "", "Total (₹)": "" }]
             );
-            wsOrders['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 15 }, { wch: 35 }, { wch: 40 }, { wch: 12 }];
+            wsOrders['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 15 }, { wch: 35 }, { wch: 45 }, { wch: 12 }];
             XLSX.utils.book_append_sheet(wb, wsOrders, "Order Details");
 
             // 3. Visitor Information Sheet
@@ -1192,12 +1227,13 @@
             cartList.innerHTML = cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
                 if (!p) return '';
+                const totalWeight = getFormattedTotalWeight(p.size, item.qty);
                 return `
                     <div class="pt-3 flex items-center space-x-3">
                         <img src="${p.image}" class="w-12 h-12 object-cover bg-gray-50 rounded border shrink-0">
                         <div class="flex-1 min-w-0">
                             <h4 class="text-xs font-bold text-gray-800 truncate">${p.name}</h4>
-                            <p class="text-[11px] text-gray-500">₹${p.price} x ${item.qty}</p>
+                            <p class="text-[11px] text-gray-500">₹${p.price}/${p.size} · Total: <strong>${totalWeight}</strong></p>
                             <div class="flex items-center space-x-2 mt-1">
                                 <button onclick="changeQty(${p.id}, -1)" class="w-5 h-5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-bold leading-none">-</button>
                                 <span class="text-xs font-bold">${item.qty}</span>
@@ -1237,7 +1273,7 @@
             renderProducts();
         }
 
-        // Auto-fill Full Address + Google Maps Link using GPS (Reverse Geocoding)
+        // Improved GPS Location Fetch (Exact Address + Google Maps Link)
         async function getCurrentLocation() {
             const locInput = document.getElementById('customerLocation');
             if (!navigator.geolocation) {
@@ -1245,33 +1281,43 @@
                 return;
             }
 
-            locInput.value = "Address fetch ho raha hai, please wait...";
+            locInput.value = "Exact GPS location fetch ho rahi hai, please wait...";
 
             navigator.geolocation.getCurrentPosition(
                 async (pos) => {
                     const lat = pos.coords.latitude.toFixed(6);
                     const lng = pos.coords.longitude.toFixed(6);
-                    const mapLink = `https://maps.google.com/?q=${lat},${lng}`;
+                    const acc = Math.round(pos.coords.accuracy);
+                    const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
 
                     try {
-                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);
+                        const res = await fetch(
+                            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+                            { headers: { 'Accept-Language': 'en' } }
+                        );
                         const data = await res.json();
 
                         if (data && data.display_name) {
                             locInput.value = `${data.display_name}\nMap: ${mapLink}`;
                         } else {
-                            locInput.value = `Map: ${mapLink}`;
+                            locInput.value = `Coordinates: ${lat}, ${lng} (±${acc}m)\nMap: ${mapLink}`;
                         }
                     } catch (error) {
-                        locInput.value = `Map: ${mapLink}`;
+                        locInput.value = `Coordinates: ${lat}, ${lng} (±${acc}m)\nMap: ${mapLink}`;
                     }
                 },
-                () => {
+                (err) => {
                     locInput.value = "";
-                    alert("Location access allow nahi kiya gaya. Please address manually likhein.");
+                    if (err.code === 1) {
+                        alert("Location permission denied hai. Browser Settings > Site Settings > Location Allow karein, ya address manually likhein.");
+                    } else if (err.code === 2) {
+                        alert("GPS signal nahi mil raha. Phone ki Location (GPS) ON karein aur dobara try karein.");
+                    } else {
+                        alert("Location fetch timeout ho gaya. Please dobara 'Use GPS' dabayein ya address manually likhein.");
+                    }
                     locInput.placeholder = "House No., Colony, Landmark, Jaipur";
                 },
-                { enableHighAccuracy: true, timeout: 10000 }
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
             );
         }
 
@@ -1288,7 +1334,8 @@
             summaryDiv.innerHTML = `<p class="font-bold text-gray-900 mb-1">Order Summary:</p>` + cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
                 if (!p) return '';
-                return `<div class="flex justify-between"><span>${p.name} x ${item.qty}</span><span class="font-bold">₹${p.price * item.qty}</span></div>`;
+                const totalWeight = getFormattedTotalWeight(p.size, item.qty);
+                return `<div class="flex justify-between"><span>${p.name} — ${totalWeight}</span><span class="font-bold">₹${p.price * item.qty}</span></div>`;
             }).join('');
 
             // Reset modal state: show details form, hide payment QR & confirmed screen
@@ -1345,9 +1392,47 @@
             document.getElementById('upiPayLink').href = upiUrl;
             document.getElementById('upiQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
 
-            // Hide form & show QR + UPI button
+            // Hide form & show QR + UPI button + Payment Completed button
             document.getElementById('customerDetailsSection').classList.add('hidden');
             document.getElementById('paymentSection').classList.remove('hidden');
+        }
+
+        // Serial Invoice Number Generator (OMKSM-0001, OMKSM-0002, ...)
+        function getNextInvoiceNumber() {
+            let lastNo = parseInt(localStorage.getItem('omksm_invoice_counter') || '0', 10);
+            lastNo += 1;
+            localStorage.setItem('omksm_invoice_counter', String(lastNo));
+            return `OMKSM-${String(lastNo).padStart(4, '0')}`;
+        }
+
+        // Reusable OM KSM Inline SVG Logo for Bill
+        function getBillLogoSvg(sizePx = 64) {
+            return `
+                <svg viewBox="0 0 120 120" width="${sizePx}" height="${sizePx}" style="display:block; margin: 0 auto 6px;" xmlns="http://www.w3.org/2000/svg" aria-label="OM KSM Fruits & Vegetables">
+                    <circle cx="60" cy="60" r="56" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+                    <circle cx="60" cy="10" r="6" fill="#f39c12"/>
+                    <circle cx="76" cy="13" r="5.5" fill="#84c225"/>
+                    <circle cx="91" cy="21" r="6" fill="#e74c3c"/>
+                    <circle cx="102" cy="34" r="5.5" fill="#f1c40f"/>
+                    <circle cx="109" cy="49" r="6" fill="#689f38"/>
+                    <circle cx="110" cy="65" r="5.5" fill="#e67e22"/>
+                    <circle cx="104" cy="81" r="6" fill="#27ae60"/>
+                    <circle cx="93" cy="94" r="5.5" fill="#c0392b"/>
+                    <circle cx="78" cy="104" r="6" fill="#f39c12"/>
+                    <circle cx="60" cy="109" r="6.5" fill="#84c225"/>
+                    <circle cx="42" cy="104" r="6" fill="#e74c3c"/>
+                    <circle cx="27" cy="94" r="5.5" fill="#8e44ad"/>
+                    <circle cx="16" cy="81" r="6" fill="#2ecc71"/>
+                    <circle cx="10" cy="65" r="5.5" fill="#f1c40f"/>
+                    <circle cx="11" cy="49" r="6" fill="#e67e22"/>
+                    <circle cx="18" cy="34" r="5.5" fill="#c0392b"/>
+                    <circle cx="29" cy="21" r="6" fill="#689f38"/>
+                    <circle cx="44" cy="13" r="5.5" fill="#f39c12"/>
+                    <text x="60" y="47" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#b91c1c">OM KSM</text>
+                    <text x="60" y="64" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="12" fill="#e67e22">FRUITS &</text>
+                    <text x="60" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="11.5" fill="#4d7c0f">VEGETABLES</text>
+                </svg>
+            `;
         }
 
         function markOrderConfirmed() {
@@ -1356,17 +1441,19 @@
             const custLocation = document.getElementById('customerLocation').value.trim();
             const total = document.getElementById('cartTotal').innerText;
             const orderTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-            const invoiceNo = `OMKSM-${Math.floor(1000 + Math.random() * 9000)}`;
+            const invoiceNo = getNextInvoiceNumber();
 
-            // Ordered items ki details
+            // Ordered items ki details (with total kg / g / pcs calculation)
             const itemLines = cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
-                return p ? `${p.name} x ${item.qty} = ₹${p.price * item.qty}` : '';
+                if (!p) return '';
+                const totalWeight = getFormattedTotalWeight(p.size, item.qty);
+                return `${p.name} — ${totalWeight} = ₹${p.price * item.qty}`;
             }).filter(Boolean);
             const orderItemsText = itemLines.join(', ');
             const orderItemsMultiline = itemLines.join('\n');
 
-            // Admin Dashboard mein order save karein
+            // Admin Dashboard mein order save karein (No UTR, includes kg/g/pc)
             orderLogs.push({
                 time: orderTime,
                 name: custName,
@@ -1384,7 +1471,7 @@
             }
             renderAdminDashboard();
 
-            // 1. Bill Email (omksm2019@gmail.com) par send karein
+            // 1. Bill Email (omksm2019@gmail.com) par send karein (No UTR, includes kg/g/pc)
             fetch("https://formsubmit.co/ajax/omksm2019@gmail.com", {
                 method: "POST",
                 headers: {
@@ -1404,9 +1491,12 @@
                 })
             }).catch(err => console.error("Bill email error:", err));
 
-            // 2. Modal ke andar Bill Preview set karein
+            // 2. Modal ke andar Bill Preview (with Company Logo & exact total kg/g/pc)
             document.getElementById('billPreviewBox').innerHTML = `
-                <div class="font-bold text-center border-b pb-1 mb-1">OM KSM FRUITS & VEGETABLES</div>
+                <div class="text-center border-b pb-2 mb-1.5">
+                    ${getBillLogoSvg(52)}
+                    <div class="font-bold text-[#0d5c36]">OM KSM FRUITS & VEGETABLES</div>
+                </div>
                 <div><strong>Bill No:</strong> ${invoiceNo}</div>
                 <div><strong>Date:</strong> ${orderTime}</div>
                 <div><strong>Name:</strong> ${custName} (${custPhone})</div>
@@ -1414,13 +1504,16 @@
                 <div class="font-bold text-right text-[#0d5c36]">Total: ₹${total} (UPI)</div>
             `;
 
-            // Printable Bill HTML save karein
+            // Printable / PDF Bill HTML (with Company Logo & exact total kg/g/pc)
             lastGeneratedBillHtml = `
                 <html>
                 <head><title>Invoice ${invoiceNo}</title></head>
                 <body style="font-family: Arial, sans-serif; padding: 24px; max-width: 500px; margin: auto; border: 1px solid #ddd;">
-                    <h2 style="text-align:center; color:#0d5c36; margin-bottom:4px;">OM KSM FRUITS & VEGETABLES</h2>
-                    <p style="text-align:center; font-size:12px; color:#555; margin-top:0;">Jaipur · +91 90575 55576 · omksm2019@gmail.com</p>
+                    <div style="text-align:center;">
+                        ${getBillLogoSvg(80)}
+                        <h2 style="color:#0d5c36; margin:4px 0;">OM KSM FRUITS & VEGETABLES</h2>
+                        <p style="font-size:12px; color:#555; margin-top:0;">Jaipur · +91 90575 55576 · omksm2019@gmail.com</p>
+                    </div>
                     <hr>
                     <p style="font-size:13px;"><strong>Invoice No:</strong> ${invoiceNo}<br>
                     <strong>Date:</strong> ${orderTime}<br>
@@ -1436,7 +1529,7 @@
                 </html>
             `;
 
-            // 3. WhatsApp Bill Link (Store Number: 919057555576)
+            // 3. WhatsApp Bill Link (Store Number: 919057555576, exact total kg/g/pc)
             const waMsg =
                 `*OM KSM FRUITS & VEGETABLES — BILL*\n` +
                 `Invoice No: ${invoiceNo}\n` +
