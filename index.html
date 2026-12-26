@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omksm - Fresh Fruits & Vegetables Online</title>
 
-    <!-- Google Analytics 4 (Apni G-XXXXXXXXXX ID se replace karein) -->
+    <!-- Google Analytics 4 (Replace G-XXXXXXXXXX with your actual ID) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -18,6 +18,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS for Excel (.xlsx) Export & Import -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -189,13 +191,105 @@
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center">
                 <div>
                     <h1 class="text-2xl font-black text-gray-900"><i class="fa-solid fa-lock text-[#0d5c36] mr-2"></i> Omksm Admin Panel</h1>
-                    <p class="text-xs text-gray-500 mt-1">Add, Edit, and Delete products with computer image upload. Orders send WhatsApp to 9057555576.</p>
+                    <p class="text-xs text-gray-500 mt-1">Dashboard, Visitor Info, Order Details & Inventory Management. Email: omksm2019@gmail.com</p>
                 </div>
-                <button onclick="toggleView()" class="mt-4 md:mt-0 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs transition">
-                    <i class="fa-solid fa-arrow-left mr-1"></i> Back to Store
-                </button>
+                <div class="flex flex-wrap gap-2 mt-4 md:mt-0">
+                    <button onclick="downloadExcelReport()" class="bg-[#0d5c36] hover:bg-[#094327] text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow flex items-center space-x-1.5">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Download Excel (.xlsx)</span>
+                    </button>
+                    <button onclick="toggleView()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Back to Store
+                    </button>
+                </div>
             </div>
 
+            <!-- Dashboard Stat Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 uppercase">Total Visiting Users</p>
+                        <p id="dashTotalVisits" class="text-3xl font-black text-[#0d5c36] mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-green-100 text-[#0d5c36] flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 uppercase">Total Orders</p>
+                        <p id="dashTotalOrders" class="text-3xl font-black text-orange-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 uppercase">Total Order Value</p>
+                        <p class="text-3xl font-black text-blue-700 mt-1">₹<span id="dashTotalRevenue">0</span></p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-indian-rupee-sign"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Details Table -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex flex-wrap justify-between items-center mb-4 pb-2 border-b gap-2">
+                    <h3 class="font-bold text-base text-gray-900">
+                        <i class="fa-solid fa-receipt text-orange-500 mr-2"></i> Order Details
+                    </h3>
+                    <button onclick="clearOrderLogs()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition">
+                        Clear Orders
+                    </button>
+                </div>
+                <div class="overflow-x-auto max-h-[320px]">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gray-50 text-gray-600 uppercase font-bold sticky top-0">
+                            <tr>
+                                <th class="p-3">Time</th>
+                                <th class="p-3">Customer Name</th>
+                                <th class="p-3">Mobile</th>
+                                <th class="p-3">Address</th>
+                                <th class="p-3">Items</th>
+                                <th class="p-3">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOrdersTable" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Visitor Information Table -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex flex-wrap justify-between items-center mb-4 pb-2 border-b gap-2">
+                    <h3 class="font-bold text-base text-gray-900">
+                        <i class="fa-solid fa-user-clock text-[#0d5c36] mr-2"></i> Visitor Information
+                    </h3>
+                    <button onclick="clearVisitorLogs()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition">
+                        Clear Visitors
+                    </button>
+                </div>
+                <div class="overflow-x-auto max-h-[320px]">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gray-50 text-gray-600 uppercase font-bold sticky top-0">
+                            <tr>
+                                <th class="p-3">#</th>
+                                <th class="p-3">Visit Time</th>
+                                <th class="p-3">Visitor Name / Status</th>
+                                <th class="p-3">Location</th>
+                                <th class="p-3">IP Address</th>
+                                <th class="p-3">Device / Browser</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminVisitorsTable" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add/Edit & Inventory Section -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
                     <h3 id="formTitle" class="font-bold text-base text-gray-900 mb-4 pb-2 border-b"><i class="fa-solid fa-plus-circle text-[#84c225] mr-2"></i> Add New Product</h3>
@@ -244,9 +338,16 @@
                 </div>
 
                 <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-                    <h3 class="font-bold text-base text-gray-900 mb-4 pb-2 border-b flex justify-between items-center">
+                    <h3 class="font-bold text-base text-gray-900 mb-4 pb-2 border-b flex flex-wrap justify-between items-center gap-2">
                         <span><i class="fa-solid fa-boxes-stacked text-[#0d5c36] mr-2"></i> Manage Store Inventory (Edit / Delete)</span>
-                        <span class="text-xs text-gray-500 font-normal" id="adminTotalCount">0 items</span>
+                        <div class="flex items-center space-x-2">
+                            <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" onchange="importProductsFromExcel(event)" class="hidden">
+                            <button onclick="document.getElementById('importExcelInput').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition shadow flex items-center space-x-1">
+                                <i class="fa-solid fa-file-import"></i>
+                                <span>Import Excel</span>
+                            </button>
+                            <span class="text-xs text-gray-500 font-normal" id="adminTotalCount">0 items</span>
+                        </div>
                     </h3>
                     <div class="overflow-x-auto max-h-[480px]">
                         <table class="w-full text-left text-xs">
@@ -266,7 +367,7 @@
         </div>
     </main>
 
-    <!-- Footer (Updated Email & Centered Copyright) -->
+    <!-- Footer (Updated Gmail Hyperlink & Centered Copyright) -->
     <footer class="bg-[#1b5e20] text-white mt-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
@@ -294,7 +395,7 @@
                     <h4 class="font-bold text-base mb-2">Contact us</h4>
                     <ul class="space-y-1.5 text-gray-100">
                         <li>
-                            <a href="mailto:omksm2019@gmail.com" class="hover:underline">omksm2019@gmail.com</a>
+                            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=omksm2019@gmail.com" target="_blank" rel="noopener noreferrer" class="hover:underline">omksm2019@gmail.com</a>
                         </li>
                         <li>
                             <a href="tel:+919057555576" class="hover:underline">+91 90575 55576</a>
@@ -569,6 +670,8 @@
 
         let products = JSON.parse(localStorage.getItem('omksm_products_v3')) || defaultProducts;
         let cart = JSON.parse(localStorage.getItem('omksm_cart_v1')) || [];
+        let visitorLogs = JSON.parse(localStorage.getItem('omksm_visitors_v1')) || [];
+        let orderLogs = JSON.parse(localStorage.getItem('omksm_orders_v1')) || [];
         let activeCategories = { 'All': true, 'Fresh Vegetables': true, 'Fresh Fruits': true };
         let searchQuery = '';
         let isAdminView = false;
@@ -577,10 +680,214 @@
             localStorage.setItem('omksm_cart_v1', JSON.stringify(cart));
         }
 
+        function renderAdminDashboard() {
+            const totalVisits = visitorLogs.length;
+            const totalOrders = orderLogs.length;
+            const totalRevenue = orderLogs.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+            document.getElementById('dashTotalVisits').innerText = totalVisits;
+            document.getElementById('dashTotalOrders').innerText = totalOrders;
+            document.getElementById('dashTotalRevenue').innerText = totalRevenue;
+
+            // Render Orders Table
+            const ordersBody = document.getElementById('adminOrdersTable');
+            if (orderLogs.length === 0) {
+                ordersBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Abhi tak koi order nahi aaya hai.</td></tr>`;
+            } else {
+                ordersBody.innerHTML = [...orderLogs].reverse().map(o => `
+                    <tr class="hover:bg-gray-50 align-top">
+                        <td class="p-3 whitespace-nowrap text-gray-500">${o.time}</td>
+                        <td class="p-3 font-bold text-gray-800">${o.name}</td>
+                        <td class="p-3 text-gray-700">${o.phone}</td>
+                        <td class="p-3 text-gray-600 max-w-[200px] whitespace-pre-wrap">${o.address}</td>
+                        <td class="p-3 text-gray-700 max-w-[220px]">${o.items}</td>
+                        <td class="p-3 font-black text-[#0d5c36] whitespace-nowrap">₹${o.total}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Render Visitors Table
+            const visitorsBody = document.getElementById('adminVisitorsTable');
+            if (visitorLogs.length === 0) {
+                visitorsBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Abhi tak koi visitor record nahi hua hai.</td></tr>`;
+            } else {
+                visitorsBody.innerHTML = [...visitorLogs].reverse().map((v, idx) => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 text-gray-400">${visitorLogs.length - idx}</td>
+                        <td class="p-3 whitespace-nowrap text-gray-600">${v.time}</td>
+                        <td class="p-3 font-semibold text-gray-800">${v.name || 'Guest Visitor'}</td>
+                        <td class="p-3 text-gray-700">${v.location}</td>
+                        <td class="p-3 text-gray-500">${v.ip}</td>
+                        <td class="p-3 text-gray-500 max-w-[220px] truncate" title="${v.device}">${v.device}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function clearOrderLogs() {
+            if (confirm("Saare order logs delete karne hain?")) {
+                orderLogs = [];
+                localStorage.setItem('omksm_orders_v1', JSON.stringify(orderLogs));
+                renderAdminDashboard();
+            }
+        }
+
+        function clearVisitorLogs() {
+            if (confirm("Saare visitor logs delete karne hain?")) {
+                visitorLogs = [];
+                localStorage.setItem('omksm_visitors_v1', JSON.stringify(visitorLogs));
+                renderAdminDashboard();
+            }
+        }
+
+        // Export Live Dashboard, Orders, Visitors & Products to Excel (.xlsx)
+        function downloadExcelReport() {
+            const wb = XLSX.utils.book_new();
+
+            // 1. Dashboard Summary Sheet
+            const totalRevenue = orderLogs.reduce((sum, o) => sum + Number(o.total || 0), 0);
+            const dashData = [
+                ["OMKSM Fruits & Vegetables — Live Admin Report"],
+                ["Generated On", new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })],
+                [],
+                ["Metric", "Value"],
+                ["Total Visiting Users", visitorLogs.length],
+                ["Total Orders", orderLogs.length],
+                ["Total Order Value (₹)", totalRevenue],
+                ["Total Products in Store", products.length]
+            ];
+            const wsDash = XLSX.utils.aoa_to_sheet(dashData);
+            wsDash['!cols'] = [{ wch: 28 }, { wch: 28 }];
+            XLSX.utils.book_append_sheet(wb, wsDash, "Dashboard");
+
+            // 2. Order Details Sheet
+            const orderRows = orderLogs.map(o => ({
+                "Time": o.time || "",
+                "Customer Name": o.name || "",
+                "Mobile": o.phone || "",
+                "Address": o.address || "",
+                "Items": o.items || "",
+                "Total (₹)": Number(o.total || 0)
+            }));
+            const wsOrders = XLSX.utils.json_to_sheet(
+                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items": "", "Total (₹)": "" }]
+            );
+            wsOrders['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 15 }, { wch: 35 }, { wch: 40 }, { wch: 12 }];
+            XLSX.utils.book_append_sheet(wb, wsOrders, "Order Details");
+
+            // 3. Visitor Information Sheet
+            const visitorRows = visitorLogs.map((v, i) => ({
+                "#": i + 1,
+                "Visit Time": v.time || "",
+                "Visitor Name / Status": v.name || "Guest Visitor",
+                "Location": v.location || "",
+                "IP Address": v.ip || "",
+                "Device / Browser": v.device || ""
+            }));
+            const wsVisitors = XLSX.utils.json_to_sheet(
+                visitorRows.length ? visitorRows : [{ "#": "", "Visit Time": "", "Visitor Name / Status": "", "Location": "", "IP Address": "", "Device / Browser": "" }]
+            );
+            wsVisitors['!cols'] = [{ wch: 6 }, { wch: 22 }, { wch: 22 }, { wch: 26 }, { wch: 16 }, { wch: 42 }];
+            XLSX.utils.book_append_sheet(wb, wsVisitors, "Visitor Information");
+
+            // 4. Products Inventory Sheet
+            const prodRows = products.map(p => ({
+                "ID": p.id,
+                "Product Name": p.name,
+                "Category": p.category,
+                "Selling Price (₹)": p.price,
+                "MRP (₹)": p.mrp,
+                "Size / Weight": p.size,
+                "Rating": p.rating || 4.5
+            }));
+            const wsProducts = XLSX.utils.json_to_sheet(prodRows);
+            wsProducts['!cols'] = [{ wch: 10 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 12 }, { wch: 20 }, { wch: 10 }];
+            XLSX.utils.book_append_sheet(wb, wsProducts, "Products Inventory");
+
+            // Download File
+            XLSX.writeFile(wb, "OMKSM_Live_Report.xlsx");
+        }
+
+        // Import Products from Excel (.xlsx / .xls / .csv)
+        function importProductsFromExcel(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+
+                    const sheetName = wb.SheetNames.includes("Products Inventory")
+                        ? "Products Inventory"
+                        : wb.SheetNames[0];
+                    const ws = wb.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(ws);
+
+                    if (!rows || rows.length === 0) {
+                        alert("Excel file khaali hai ya format sahi nahi hai.");
+                        return;
+                    }
+
+                    let importedCount = 0;
+                    rows.forEach((row, idx) => {
+                        const name = row["Product Name"] || row["name"] || row["Name"];
+                        const price = parseFloat(row["Selling Price (₹)"] || row["Price"] || row["price"]);
+                        if (!name || isNaN(price)) return;
+
+                        const id = row["ID"] || row["id"] || (Date.now() + idx);
+                        const category = row["Category"] || row["category"] || "Fresh Vegetables";
+                        const mrp = parseFloat(row["MRP (₹)"] || row["MRP"] || row["mrp"] || price);
+                        const size = row["Size / Weight"] || row["Size"] || row["size"] || "1 kg";
+                        const rating = parseFloat(row["Rating"] || row["rating"] || 4.5);
+
+                        const existingIdx = products.findIndex(p => p.id == id || p.name.toLowerCase() === String(name).toLowerCase());
+                        if (existingIdx !== -1) {
+                            products[existingIdx] = {
+                                ...products[existingIdx],
+                                name: String(name),
+                                category: String(category),
+                                price,
+                                mrp,
+                                size: String(size),
+                                rating
+                            };
+                        } else {
+                            products.push({
+                                id: Number(id),
+                                name: String(name),
+                                category: String(category),
+                                price,
+                                mrp,
+                                size: String(size),
+                                image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
+                                rating
+                            });
+                        }
+                        importedCount++;
+                    });
+
+                    localStorage.setItem('omksm_products_v3', JSON.stringify(products));
+                    renderAdminTable();
+                    renderProducts();
+                    renderAdminDashboard();
+                    alert(`${importedCount} products successfully import/update ho gaye!`);
+                } catch (err) {
+                    console.error(err);
+                    alert("Excel file read karne mein error aaya. Please valid .xlsx/.csv file upload karein.");
+                } finally {
+                    e.target.value = "";
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             renderProducts();
             updateCart();
             renderAdminTable();
+            renderAdminDashboard();
         });
 
         function promptAdminPassword() {
@@ -624,6 +931,7 @@
                 toggleBtn.innerText = "Exit Admin Panel";
                 searchContainer.classList.add('hidden');
                 cartBtn.classList.add('hidden');
+                renderAdminDashboard();
                 renderAdminTable();
             } else {
                 storeView.classList.remove('hidden');
@@ -1030,12 +1338,31 @@
             const custPhone = document.getElementById('customerPhone').value.trim();
             const custLocation = document.getElementById('customerLocation').value.trim();
             const total = document.getElementById('cartTotal').innerText;
+            const orderTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
             // Ordered items ki list banayein
             const orderItemsText = cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
                 return p ? `${p.name} x ${item.qty} (₹${p.price * item.qty})` : '';
             }).filter(Boolean).join(', ');
+
+            // Admin Dashboard mein order save karein
+            orderLogs.push({
+                time: orderTime,
+                name: custName,
+                phone: custPhone,
+                address: custLocation,
+                items: orderItemsText,
+                total: Number(total)
+            });
+            localStorage.setItem('omksm_orders_v1', JSON.stringify(orderLogs));
+
+            // Latest visitor record mein customer ka naam update karein
+            if (visitorLogs.length > 0) {
+                visitorLogs[visitorLogs.length - 1].name = custName;
+                localStorage.setItem('omksm_visitors_v1', JSON.stringify(visitorLogs));
+            }
+            renderAdminDashboard();
 
             // FormSubmit ke zariye omksm2019@gmail.com par order details bhejein
             fetch("https://formsubmit.co/ajax/omksm2019@gmail.com", {
@@ -1078,14 +1405,14 @@
             toggleCart();
         }
 
-        // Automatic Visitor Notification (Email: omksm2019@gmail.com)
+        // Automatic Visitor Tracking (Admin Dashboard + Email: omksm2019@gmail.com)
         (async function trackVisitor() {
-            // Ek session mein sirf 1 baar mail bhejega (refresh karne par spam nahi hoga)
             if (sessionStorage.getItem('omksm_visit_logged')) return;
             sessionStorage.setItem('omksm_visit_logged', 'true');
 
             let approxLocation = "Unknown (IP lookup blocked)";
             let ipAddress = "Unknown";
+            const visitTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
             try {
                 const res = await fetch("https://ipapi.co/json/");
@@ -1098,9 +1425,20 @@
                 console.log("Location lookup skipped");
             }
 
+            // Admin Dashboard mein visitor save karein
+            visitorLogs.push({
+                time: visitTime,
+                name: "Guest Visitor",
+                location: approxLocation,
+                ip: ipAddress,
+                device: navigator.userAgent
+            });
+            localStorage.setItem('omksm_visitors_v1', JSON.stringify(visitorLogs));
+            renderAdminDashboard();
+
             const visitInfo = {
                 _subject: "New Visitor on OMKSM Website",
-                Visit_Time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+                Visit_Time: visitTime,
                 Approx_Location: approxLocation,
                 IP_Address: ipAddress,
                 Device_Browser: navigator.userAgent,
