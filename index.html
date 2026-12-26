@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omksm - Fresh Fruits & Vegetables Online</title>
+
+    <!-- Google Analytics 4 (Apni G-XXXXXXXXXX ID se replace karein) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-XXXXXXXXXX');
+    </script>
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
@@ -300,19 +310,22 @@
         </div>
     </footer>
 
-    <!-- Info Modal (About / Refund / Terms / Privacy) -->
+    <!-- Info Modal (About / Refund / Terms / Privacy - Scrollable & Copy-Protected) -->
     <div id="infoModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b pb-2">
-                <h3 id="infoModalTitle" class="font-bold text-lg text-[#0d5c36]"></h3>
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center border-b pb-3 shrink-0">
+                <h3 id="infoModalTitle" class="font-bold text-lg text-[#0d5c36] select-none"></h3>
                 <button onclick="closeInfoModal()" class="text-gray-400 hover:text-gray-600">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <div id="infoModalBody" class="text-xs sm:text-sm text-gray-700 space-y-2 leading-relaxed"></div>
-            <button onclick="closeInfoModal()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl text-xs transition">
-                Close
-            </button>
+            <div id="infoModalBody" oncopy="return false;" oncut="return false;" ondragstart="return false;"
+                 class="text-xs sm:text-sm text-gray-700 space-y-3 leading-relaxed overflow-y-auto py-4 pr-1 select-none"></div>
+            <div class="pt-3 border-t shrink-0">
+                <button onclick="closeInfoModal()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl text-xs transition">
+                    Close
+                </button>
+            </div>
         </div>
     </div>
 
@@ -460,23 +473,58 @@
             return atob(_encodedUpi);
         }
 
+        // Copy / Cut / ContextMenu block for Info Modal
+        const infoModalEl = document.getElementById('infoModal');
+        infoModalEl.addEventListener('copy', e => e.preventDefault());
+        infoModalEl.addEventListener('cut', e => e.preventDefault());
+        infoModalEl.addEventListener('contextmenu', e => e.preventDefault());
+
         // Footer Info Modal Content
         const infoContents = {
             about: {
                 title: "About Us",
-                body: `<p>Welcome to <strong>OMKSM Fruits & Vegetables</strong> — Jaipur's trusted online store for farm-fresh fruits and vegetables.</p><p>We deliver freshly handpicked produce straight to your doorstep across Jaipur (302026 & nearby areas) with fast delivery and fair prices.</p>`
+                body: `
+                    <p><strong>OM KSM</strong> is an online portal for fresh vegetables and fruits. You don't need to go anywhere to shop for these daily essentials. Just place your order and they will be delivered right to your doorstep within a few hours. It is known for its fast online home delivery.</p>
+                    <p>It features popular categories such as fruits, vegetables, and exotic veggies. We provide fresh fruits and vegetables.</p>
+                    <p>These vegetables and fruits are chemical-free and sourced from the best farms, so they don't cause any harm to your health. Our herbs and spices are so pure that they add amazing flavor to your food. You can buy vegetables online here at the fairest possible prices.</p>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li><strong>Fruits:</strong> Eating fruit provides health benefits and is really good for your body if it is pure. We have a long list of fruits, including oranges, bananas, grapes, mangoes, apples, chikoo, bael, mosambi (sweet lime), pomegranates, pineapples, jamun, coconut, coconut water, and watermelon. We also offer special fruits like dragon fruit, lychee, strawberries, and kiwi. In mangoes, we have Totapuri, Kesar, and Dasheri varieties available.</li>
+                        <li><strong>Vegetables:</strong> Vegetables are low in calories and carbs, and rich in fiber, vitamins, minerals, and disease-fighting phytochemicals. Our list includes peas, cauliflower, tomato, colocasia (arbi), French beans, onions, cluster beans, potatoes, white onions, brinjals, cucumber, cabbage, capsicum, parwal (pointed gourd), lady finger, round gourd (tinda), bitter gourd, bottle gourd, chillies, spinach, and pumpkin.</li>
+                        <li><strong>Other Fresh Items:</strong> In addition to these, we also have ginger, garlic, mint leaves, fenugreek (methi) leaves, and coriander leaves available.</li>
+                    </ul>
+                `
             },
             refund: {
                 title: "Return & Refund Policy",
-                body: `<p>Freshness is our priority. If you receive damaged or spoiled fruits/vegetables, please contact us on WhatsApp at <strong>+91 90575 55576</strong> within 2 hours of delivery with a photo.</p><p>We will arrange an immediate replacement or refund via UPI.</p>`
+                body: `
+                    <h4 class="font-bold text-gray-900">Delivery</h4>
+                    <ol class="list-decimal pl-5 space-y-1.5">
+                        <li>Orders placed before 3 PM IST will be delivered on the same day; otherwise, they will be delivered on the next delivery day.</li>
+                        <li>There will be no delivery on Sundays, National Holidays, and during emergencies, strikes, closures due to natural calamities, or any order issued by the law and administration of the concerned government.</li>
+                        <li>Orders placed before 10 AM will be delivered by 3 PM, and orders placed before 9 AM will be delivered before 9 AM. Customers can select the date and time slots as reflected in the system, which are subject to change from time to time.</li>
+                    </ol>
+                    <h4 class="font-bold text-gray-900 pt-2">Other Delivery Conditions</h4>
+                    <p>You must be present to receive the delivery during the delivery time slot selected or specified during order placement or confirmation.</p>
+                    <p>If the delivery is not executed during the first attempt because no one is home, the address is wrong or insufficient, the premises are locked, there is a refusal to accept, the mobile or landline number is wrong, there is no reply, or the number is not reachable, the customer shall still be charged for the order.</p>
+                    <p>Therefore, refunds, discounts, cancellations, and re-delivery will not be applicable in such cases after the order is placed. In the case of natural calamities like earthquakes, heavy rains, emergency strikes, curfew, or any other anti-social events, we reserve the right to reschedule the delivery to the next most probable date.</p>
+                `
             },
             terms: {
                 title: "Terms & Conditions",
-                body: `<p>All prices listed are subject to daily market rates. Orders are confirmed after valid contact details and UPI payment.</p><p>Please ensure your delivery address and 10-digit WhatsApp number are accurate so our delivery partner can reach you smoothly.</p>`
+                body: `
+                    <h4 class="font-bold text-gray-900">Eligibility</h4>
+                    <p>Persons who are 'incompetent to contract' within the meaning of the Indian Contract Act, 1872, including lunatics and un-discharged insolvents, etc., are not eligible to use the site. If you are a minor within the meaning of the Indian Majority Act, 1875, i.e., under the age of 18 years but at least 12 years of age, you may use the site only under the supervision of a parent or a legal guardian who agrees to be bound by these Terms of Use. If your age is below 18 years, your parents or legal guardians can transact on your behalf if they are registered users of this site. You are prohibited from purchasing any material which is for the consumption of adults and the sale of which to minors is strictly prohibited under the laws applicable in India.</p>
+                    <h4 class="font-bold text-gray-900 pt-2">Governing Law</h4>
+                    <p>This agreement shall be interpreted according to the laws in force in India, except that its conflicts of law provisions shall not apply.</p>
+                    <h4 class="font-bold text-gray-900 pt-2">Jurisdiction</h4>
+                    <p>This agreement shall be governed by the laws of India. Any dispute, difference, or question which may at any time arise between the parties hereto or any person claiming under them, touching or arising out of or in respect of this Agreement, shall be mutually resolved by both parties within 30 days from the date of receipt by the other party of a written notice from the aggrieved party of the existence of the dispute. If the parties fail to reach an amicable solution, the same shall be referred to an independent arbitrator who will be appointed by (OmKsm) and whose decision shall be final and binding on the parties hereto. The above arbitration shall be in accordance with the Arbitration and Conciliation Act, 1996, as amended from time to time. The arbitration shall be held in Jaipur. The High Court of Judicature at the Jaipur Bench of the Rajasthan High Court alone shall have jurisdiction. During the period of 30 days as mentioned above and during the arbitration proceedings, the terms and conditions shall be followed by all the parties and the operation of this Agreement shall not be suspended. The seat of the arbitration shall be at Jaipur and the language shall be in English only. The Arbitral Award shall be in writing and shall be final and binding on both parties.</p>
+                    <h4 class="font-bold text-gray-900 pt-2">Rights of Third Parties</h4>
+                    <p>Any person who is not a party to this agreement shall have no rights under the provisions of the Indian Contract Act of 1872 to enforce any of its terms.</p>
+                `
             },
             privacy: {
                 title: "Privacy Policy",
-                body: `<p>We collect only your name, phone number, and delivery address to process and deliver your order.</p><p>Your details are never sold or shared with third parties. Cart data is stored locally in your browser.</p>`
+                body: `<p>We collect only your name, phone number, and delivery address to process and deliver your order.</p><p>We also use basic analytics to understand site visits and improve our service. Your details are never sold or shared with third parties. Cart data is stored locally in your browser.</p>`
             }
         };
 
@@ -980,7 +1028,31 @@
         function markOrderConfirmed() {
             const custName = document.getElementById('customerName').value.trim();
             const custPhone = document.getElementById('customerPhone').value.trim();
+            const custLocation = document.getElementById('customerLocation').value.trim();
             const total = document.getElementById('cartTotal').innerText;
+
+            // Ordered items ki list banayein
+            const orderItemsText = cart.map(item => {
+                const p = products.find(prod => prod.id === item.id);
+                return p ? `${p.name} x ${item.qty} (₹${p.price * item.qty})` : '';
+            }).filter(Boolean).join(', ');
+
+            // FormSubmit ke zariye omksm2019@gmail.com par order details bhejein
+            fetch("https://formsubmit.co/ajax/omksm2019@gmail.com", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    _subject: `New OMKSM Order - ₹${total} from ${custName}`,
+                    Customer_Name: custName,
+                    Mobile_Number: custPhone,
+                    Delivery_Address: custLocation,
+                    Order_Items: orderItemsText,
+                    Total_Amount: `₹${total}`
+                })
+            }).catch(err => console.error("Order email error:", err));
 
             // Hide payment section and clear QR code so it cannot be highlighted or rescanned
             document.getElementById('paymentSection').classList.add('hidden');
@@ -1005,6 +1077,45 @@
             closeUpiModal();
             toggleCart();
         }
+
+        // Automatic Visitor Notification (Email: omksm2019@gmail.com)
+        (async function trackVisitor() {
+            // Ek session mein sirf 1 baar mail bhejega (refresh karne par spam nahi hoga)
+            if (sessionStorage.getItem('omksm_visit_logged')) return;
+            sessionStorage.setItem('omksm_visit_logged', 'true');
+
+            let approxLocation = "Unknown (IP lookup blocked)";
+            let ipAddress = "Unknown";
+
+            try {
+                const res = await fetch("https://ipapi.co/json/");
+                const data = await res.json();
+                if (data && data.city) {
+                    approxLocation = `${data.city}, ${data.region}, ${data.country_name}`;
+                    ipAddress = data.ip || "Unknown";
+                }
+            } catch (e) {
+                console.log("Location lookup skipped");
+            }
+
+            const visitInfo = {
+                _subject: "New Visitor on OMKSM Website",
+                Visit_Time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+                Approx_Location: approxLocation,
+                IP_Address: ipAddress,
+                Device_Browser: navigator.userAgent,
+                Page_URL: window.location.href
+            };
+
+            fetch("https://formsubmit.co/ajax/omksm2019@gmail.com", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(visitInfo)
+            }).catch(err => console.error("Visitor log error:", err));
+        })();
     </script>
 </body>
 </html>
