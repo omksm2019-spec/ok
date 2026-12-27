@@ -20,6 +20,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS for Excel (.xlsx) Export & Import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Leaflet Interactive Map (Free, No API Key Required) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -468,7 +471,7 @@
         </div>
     </div>
 
-    <!-- UPI Payment Modal (Details First -> QR Payment -> App Selector -> 60s Timer -> Confirm + Bill) -->
+    <!-- UPI Payment Modal (Details + Interactive Map -> Always-Open Payment Options -> Silent 1-Min Confirm -> Bill) -->
     <div id="upiModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3 max-h-[95vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
@@ -510,6 +513,15 @@
                     </div>
                     <textarea id="customerLocation" rows="3" placeholder="House No., Colony, Landmark, Jaipur"
                         class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-[#84c225] focus:outline-none"></textarea>
+
+                    <!-- Interactive Pin-Drop Map (Exact Location Fix) -->
+                    <div id="mapPickerWrapper" class="hidden mt-2 space-y-1">
+                        <p class="text-[10px] font-bold text-[#0d5c36]">
+                            <i class="fa-solid fa-hand-pointer mr-1"></i>
+                            Map par apne ghar ki exact jagah par click karein ya pin drag karein:
+                        </p>
+                        <div id="locationMap" class="w-full h-44 rounded-lg border border-gray-300 z-10"></div>
+                    </div>
                 </div>
 
                 <button onclick="unlockPaymentSection()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl shadow text-xs transition">
@@ -517,7 +529,7 @@
                 </button>
             </div>
 
-            <!-- Step 2: UPI Payment Section (App Selector + 60s Timer after click) -->
+            <!-- Step 2: UPI Payment Section (All options always open, Confirm silently hidden for 1 min) -->
             <div id="paymentSection" class="hidden space-y-3 border-t pt-3">
                 <p class="text-xs font-bold text-gray-700 bg-gray-100 py-1 px-3 rounded-full inline-block">
                     UPI ID: <span id="upiIdDisplay"></span>
@@ -527,30 +539,23 @@
                     <img id="upiQrImg" src="" alt="UPI QR Code" class="w-36 h-36 border-2 border-gray-200 rounded-xl p-1.5 bg-white shadow-sm">
                 </div>
 
-                <!-- Main Button to Open App/Payment Options -->
-                <button type="button" onclick="togglePaymentApps()"
-                        class="w-full bg-[#f39c12] hover:bg-[#e67e22] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
-                    <i class="fa-solid fa-mobile-screen-button"></i>
-                    <span>Open UPI App to Pay</span>
-                </button>
-
-                <!-- Payment App / Method Selector (Hidden until clicked) -->
-                <div id="paymentAppsGrid" class="hidden text-left space-y-2 border-t pt-2.5">
+                <!-- Direct Payment Options (Always Open) -->
+                <div id="paymentAppsGrid" class="text-left space-y-2 border-t pt-2.5">
                     <p class="text-[11px] font-bold text-gray-700">Payment app / method select karein:</p>
                     <div class="grid grid-cols-2 gap-2">
-                        <a id="payPhonePe" href="#" onclick="onPaymentAppChosen('PhonePe')"
+                        <a id="payPhonePe" href="#"
                            class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
                             PhonePe
                         </a>
-                        <a id="payGPay" href="#" onclick="onPaymentAppChosen('Google Pay')"
+                        <a id="payGPay" href="#"
                            class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
                             Google Pay
                         </a>
-                        <a id="payBharatPe" href="#" onclick="onPaymentAppChosen('BharatPe')"
+                        <a id="payBharatPe" href="#"
                            class="bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
                             BharatPe
                         </a>
-                        <a id="payPaytm" href="#" onclick="onPaymentAppChosen('Paytm')"
+                        <a id="payPaytm" href="#"
                            class="bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
                             Paytm / Any UPI
                         </a>
@@ -562,13 +567,7 @@
                     </button>
                 </div>
 
-                <!-- 1-Minute Countdown Box (Shows after selecting an app) -->
-                <div id="paymentTimerBox" class="hidden bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl p-2.5 text-xs font-bold">
-                    <i class="fa-solid fa-clock mr-1"></i>
-                    <span id="chosenAppLabel">Payment</span> in progress... Confirm button <span id="paymentCountdown">60</span>s mein open hoga.
-                </div>
-
-                <!-- Hidden by default! Opens after 60 seconds -->
+                <!-- Hidden silently for 1 minute (60s), no countdown shown -->
                 <button id="confirmPaymentBtn" onclick="markOrderConfirmed()"
                         class="hidden w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
                     <i class="fa-solid fa-circle-check"></i>
@@ -759,8 +758,9 @@
         let searchQuery = '';
         let isAdminView = false;
         let lastGeneratedBillHtml = "";
-        let paymentTimerInterval = null;
-        let gpsWatchId = null;
+        let paymentDelayTimer = null;
+        let locMap = null;
+        let locMarker = null;
 
         function saveCart() {
             localStorage.setItem('omksm_cart_v1', JSON.stringify(cart));
@@ -1307,96 +1307,100 @@
             renderProducts();
         }
 
-        // High-Accuracy Geo-fence / GPS Fix
+        // Pin ki exact lat/lng se address aur Google Maps link auto-fill karein
+        async function updateAddressFromCoords(lat, lng, accNote = "") {
+            const locInput = document.getElementById('customerLocation');
+            const latFixed = Number(lat).toFixed(6);
+            const lngFixed = Number(lng).toFixed(6);
+            const mapLink = `https://www.google.com/maps?q=${latFixed},${lngFixed}`;
+
+            let addressText = "";
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latFixed}&lon=${lngFixed}&zoom=18&addressdetails=1`,
+                    { headers: { 'Accept-Language': 'en' } }
+                );
+                const data = await res.json();
+                if (data && data.address) {
+                    const a = data.address;
+                    const parts = [
+                        a.house_number,
+                        a.road,
+                        a.neighbourhood || a.suburb || a.residential,
+                        a.city_district || a.city || a.town || a.village,
+                        a.state,
+                        a.postcode
+                    ].filter(Boolean);
+                    addressText = parts.length ? parts.join(', ') : (data.display_name || "");
+                } else if (data && data.display_name) {
+                    addressText = data.display_name;
+                }
+            } catch (e) {
+                addressText = "";
+            }
+
+            locInput.value = addressText
+                ? `${addressText}${accNote}\nMap: ${mapLink}`
+                : `Coordinates: ${latFixed}, ${lngFixed}${accNote}\nMap: ${mapLink}`;
+        }
+
+        // Interactive Map open / move karein
+        function showLocationMap(lat, lng, accNote = "") {
+            const wrapper = document.getElementById('mapPickerWrapper');
+            wrapper.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (!locMap) {
+                    locMap = L.map('locationMap').setView([lat, lng], 16);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap'
+                    }).addTo(locMap);
+
+                    locMarker = L.marker([lat, lng], { draggable: true }).addTo(locMap);
+
+                    // Pin drag karne par exact location update
+                    locMarker.on('dragend', () => {
+                        const pos = locMarker.getLatLng();
+                        updateAddressFromCoords(pos.lat, pos.lng, " (Exact Pin)");
+                    });
+
+                    // Map par kahin bhi click karne par pin wahan move ho
+                    locMap.on('click', (e) => {
+                        locMarker.setLatLng(e.latlng);
+                        updateAddressFromCoords(e.latlng.lat, e.latlng.lng, " (Exact Pin)");
+                    });
+                } else {
+                    locMap.invalidateSize();
+                    locMap.setView([lat, lng], 16);
+                    locMarker.setLatLng([lat, lng]);
+                }
+                updateAddressFromCoords(lat, lng, accNote);
+            }, 150);
+        }
+
+        // Use GPS button click
         function getCurrentLocation() {
             const locInput = document.getElementById('customerLocation');
             if (!navigator.geolocation) {
-                alert("Aapke browser mein GPS support nahi hai. Please address manually type karein.");
+                showLocationMap(26.9124, 75.7873, " (Pin drag karke select karein)");
                 return;
             }
 
-            if (gpsWatchId !== null) {
-                navigator.geolocation.clearWatch(gpsWatchId);
-                gpsWatchId = null;
-            }
+            locInput.value = "GPS location fetch ho rahi hai, please wait...";
 
-            locInput.value = "Best GPS signal fetch ho raha hai (5 sec wait karein)...";
-
-            let bestPos = null;
-            const finishLookup = async (pos) => {
-                if (gpsWatchId !== null) {
-                    navigator.geolocation.clearWatch(gpsWatchId);
-                    gpsWatchId = null;
-                }
-                const lat = pos.coords.latitude.toFixed(6);
-                const lng = pos.coords.longitude.toFixed(6);
-                const acc = Math.round(pos.coords.accuracy);
-                const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
-
-                let addressText = "";
-                try {
-                    const res = await fetch(
-                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-                        { headers: { 'Accept-Language': 'en' } }
-                    );
-                    const data = await res.json();
-                    if (data && data.address) {
-                        const a = data.address;
-                        const parts = [
-                            a.house_number,
-                            a.road,
-                            a.neighbourhood || a.suburb || a.residential,
-                            a.city_district || a.city || a.town || a.village,
-                            a.state,
-                            a.postcode
-                        ].filter(Boolean);
-                        addressText = parts.length ? parts.join(', ') : (data.display_name || "");
-                    } else if (data && data.display_name) {
-                        addressText = data.display_name;
-                    }
-                } catch (e) {
-                    addressText = "";
-                }
-
-                const note = acc > 100
-                    ? `\n(Approx GPS ±${acc}m — kripya House No./Landmark add karein)`
-                    : `\n(GPS Accuracy: ±${acc}m)`;
-
-                locInput.value = addressText
-                    ? `${addressText}${note}\nMap: ${mapLink}`
-                    : `Coordinates: ${lat}, ${lng}${note}\nMap: ${mapLink}`;
-            };
-
-            const fallbackTimer = setTimeout(() => {
-                if (bestPos) finishLookup(bestPos);
-            }, 6000);
-
-            gpsWatchId = navigator.geolocation.watchPosition(
+            navigator.geolocation.getCurrentPosition(
                 (pos) => {
-                    if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
-                        bestPos = pos;
-                    }
-                    if (pos.coords.accuracy <= 35) {
-                        clearTimeout(fallbackTimer);
-                        finishLookup(pos);
-                    }
+                    const acc = Math.round(pos.coords.accuracy);
+                    const accNote = acc > 100
+                        ? ` (Approx ±${acc}m — pin drag karke exact karein)`
+                        : ` (GPS ±${acc}m)`;
+                    showLocationMap(pos.coords.latitude, pos.coords.longitude, accNote);
                 },
-                (err) => {
-                    clearTimeout(fallbackTimer);
-                    if (gpsWatchId !== null) {
-                        navigator.geolocation.clearWatch(gpsWatchId);
-                        gpsWatchId = null;
-                    }
-                    locInput.value = "";
-                    if (err.code === 1) {
-                        alert("Location permission denied hai. Browser Settings > Site Settings > Location Allow karein.");
-                    } else if (err.code === 2) {
-                        alert("GPS signal nahi mil raha. Phone ki Location (GPS) ON karein.");
-                    } else {
-                        alert("Location fetch timeout ho gaya. Dobara 'Use GPS' dabayein ya address manually likhein.");
-                    }
+                () => {
+                    alert("Auto GPS nahi mil saka. Neeche map par apna exact ghar select karein.");
+                    showLocationMap(26.9124, 75.7873, " (Pin drag karke select karein)");
                 },
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         }
 
@@ -1417,7 +1421,7 @@
                 return `<div class="flex justify-between"><span>${p.name} — ${totalWeight}</span><span class="font-bold">₹${p.price * item.qty}</span></div>`;
             }).join('');
 
-            // Reset modal state: show details form, hide payment QR & confirmed screen
+            // Reset modal state
             document.getElementById('customerDetailsSection').classList.remove('hidden');
             document.getElementById('paymentSection').classList.add('hidden');
             document.getElementById('orderConfirmedSection').classList.add('hidden');
@@ -1425,49 +1429,11 @@
         }
 
         function closeUpiModal() {
-            if (paymentTimerInterval) {
-                clearInterval(paymentTimerInterval);
-                paymentTimerInterval = null;
-            }
-            if (gpsWatchId !== null) {
-                navigator.geolocation.clearWatch(gpsWatchId);
-                gpsWatchId = null;
+            if (paymentDelayTimer) {
+                clearTimeout(paymentDelayTimer);
+                paymentDelayTimer = null;
             }
             document.getElementById('upiModal').classList.add('hidden');
-        }
-
-        function togglePaymentApps() {
-            document.getElementById('paymentAppsGrid').classList.toggle('hidden');
-        }
-
-        function onPaymentAppChosen(appName) {
-            document.getElementById('chosenAppLabel').innerText = `${appName} payment`;
-            startPaymentCountdown();
-        }
-
-        function startPaymentCountdown() {
-            const btn = document.getElementById('confirmPaymentBtn');
-            const timerBox = document.getElementById('paymentTimerBox');
-            const countdownEl = document.getElementById('paymentCountdown');
-
-            if (paymentTimerInterval) clearInterval(paymentTimerInterval);
-
-            let secondsLeft = 60;
-            btn.classList.add('hidden');
-            timerBox.classList.remove('hidden');
-            countdownEl.innerText = secondsLeft;
-
-            paymentTimerInterval = setInterval(() => {
-                secondsLeft -= 1;
-                countdownEl.innerText = secondsLeft;
-
-                if (secondsLeft <= 0) {
-                    clearInterval(paymentTimerInterval);
-                    paymentTimerInterval = null;
-                    timerBox.classList.add('hidden');
-                    btn.classList.remove('hidden');
-                }
-            }, 1000);
         }
 
         function validateCustomerDetails() {
@@ -1519,16 +1485,14 @@
             document.getElementById('payBharatPe').href = `upi://pay?${baseQuery}`;
             document.getElementById('payPaytm').href = `paytmmp://pay?${baseQuery}`;
 
-            // Reset UI: hide app list, timer, and confirm button
-            document.getElementById('paymentAppsGrid').classList.add('hidden');
-            document.getElementById('paymentTimerBox').classList.add('hidden');
-            document.getElementById('confirmPaymentBtn').classList.add('hidden');
-            if (paymentTimerInterval) {
-                clearInterval(paymentTimerInterval);
-                paymentTimerInterval = null;
-            }
+            // Keep all payment options open, hide ONLY Confirm button silently for 1 minute
+            const confirmBtn = document.getElementById('confirmPaymentBtn');
+            confirmBtn.classList.add('hidden');
+            if (paymentDelayTimer) clearTimeout(paymentDelayTimer);
+            paymentDelayTimer = setTimeout(() => {
+                confirmBtn.classList.remove('hidden');
+            }, 60000); // 60,000 ms = 1 minute
 
-            // Show Step 2
             document.getElementById('customerDetailsSection').classList.add('hidden');
             document.getElementById('paymentSection').classList.remove('hidden');
         }
@@ -1711,6 +1675,7 @@
             document.getElementById('customerName').value = '';
             document.getElementById('customerPhone').value = '';
             document.getElementById('customerLocation').value = '';
+            document.getElementById('mapPickerWrapper').classList.add('hidden');
             closeUpiModal();
             toggleCart();
         }
