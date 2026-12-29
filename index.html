@@ -49,7 +49,7 @@
     <div class="bg-[#0d5c36] text-white text-xs py-2 px-4 flex justify-between items-center">
         <div class="flex items-center space-x-2">
             <i class="fa-solid fa-truck-fast"></i>
-            <span>Fast Delivery across Jaipur & nearby areas.</span>
+            <span>Fast Delivery across Jaipur & nearby areas. (Cash on Delivery Available)</span>
         </div>
         <button onclick="promptAdminPassword()" id="viewToggleBtn" class="bg-white text-[#0d5c36] hover:bg-gray-100 px-3 py-1 rounded font-bold text-xs transition shadow">
             Admin Panel Login
@@ -257,7 +257,7 @@
                                 <th class="p-3">Mobile</th>
                                 <th class="p-3">Address</th>
                                 <th class="p-3">Items (with kg/g/pc)</th>
-                                <th class="p-3">Total</th>
+                                <th class="p-3">Total (COD)</th>
                             </tr>
                         </thead>
                         <tbody id="adminOrdersTable" class="divide-y divide-gray-100"></tbody>
@@ -463,32 +463,37 @@
                     <span>Total Amount:</span>
                     <span>₹<span id="cartTotal">0</span></span>
                 </div>
-                <button onclick="openUpiModal()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-3 rounded-xl shadow flex items-center justify-center space-x-2 transition">
-                    <i class="fa-solid fa-indian-rupee-sign text-lg"></i>
-                    <span>Place Order (Pay via UPI)</span>
+                <button onclick="openCheckoutModal()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-3 rounded-xl shadow flex items-center justify-center space-x-2 transition">
+                    <i class="fa-solid fa-money-bill-wave text-lg"></i>
+                    <span>Place Order (Cash on Delivery)</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- UPI Payment Modal (Details + Interactive Map -> Always-Open Payment Options -> Silent 1-Min Confirm -> Bill) -->
-    <div id="upiModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <!-- Cash on Delivery Checkout Modal (Details + Interactive Map -> Direct Confirm + Auto Email & WhatsApp + Return Policy on Bill) -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3 max-h-[95vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="font-black text-base text-gray-900">Checkout & UPI Payment</h3>
-                <button onclick="closeUpiModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="font-black text-base text-gray-900">Cash on Delivery Checkout</h3>
+                <button onclick="closeCheckoutModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
 
             <!-- Order Summary -->
-            <div id="upiOrderSummary" class="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-left text-[11px] text-gray-700 max-h-24 overflow-y-auto space-y-1"></div>
+            <div id="orderSummaryBox" class="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-left text-[11px] text-gray-700 max-h-24 overflow-y-auto space-y-1"></div>
 
             <div>
-                <p class="text-xs text-gray-500">Total Amount to Pay</p>
-                <p class="text-2xl font-black text-[#0d5c36]">₹<span id="upiAmountText">0</span></p>
+                <p class="text-xs text-gray-500">Total Amount (Cash on Delivery)</p>
+                <p class="text-2xl font-black text-[#0d5c36]">₹<span id="checkoutAmountText">0</span></p>
             </div>
 
             <!-- Step 1: Customer Details Form -->
             <div id="customerDetailsSection" class="text-left space-y-2.5 border-t pt-2.5">
+                <div class="bg-green-50 border border-green-200 text-green-800 rounded-lg px-3 py-2 text-xs font-bold flex items-center space-x-2">
+                    <i class="fa-solid fa-money-bill-wave text-green-600"></i>
+                    <span>Payment Method: Cash on Delivery (COD)</span>
+                </div>
+
                 <div>
                     <label class="block text-[11px] font-bold text-gray-700 mb-1">Customer Name:</label>
                     <input type="text" id="customerName" placeholder="Aapka poora naam"
@@ -524,58 +529,13 @@
                     </div>
                 </div>
 
-                <button onclick="unlockPaymentSection()" class="w-full bg-[#0d5c36] hover:bg-[#094327] text-white font-bold py-2.5 rounded-xl shadow text-xs transition">
-                    Proceed to Payment
-                </button>
-            </div>
-
-            <!-- Step 2: UPI Payment Section (All options always open, Confirm silently hidden for 1 min) -->
-            <div id="paymentSection" class="hidden space-y-3 border-t pt-3">
-                <p class="text-xs font-bold text-gray-700 bg-gray-100 py-1 px-3 rounded-full inline-block">
-                    UPI ID: <span id="upiIdDisplay"></span>
-                </p>
-
-                <div class="flex justify-center">
-                    <img id="upiQrImg" src="" alt="UPI QR Code" class="w-36 h-36 border-2 border-gray-200 rounded-xl p-1.5 bg-white shadow-sm">
-                </div>
-
-                <!-- Direct Payment Options (Always Open) -->
-                <div id="paymentAppsGrid" class="text-left space-y-2 border-t pt-2.5">
-                    <p class="text-[11px] font-bold text-gray-700">Payment app / method select karein:</p>
-                    <div class="grid grid-cols-2 gap-2">
-                        <a id="payPhonePe" href="#"
-                           class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
-                            PhonePe
-                        </a>
-                        <a id="payGPay" href="#"
-                           class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
-                            Google Pay
-                        </a>
-                        <a id="payBharatPe" href="#"
-                           class="bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
-                            BharatPe
-                        </a>
-                        <a id="payPaytm" href="#"
-                           class="bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold py-2 px-2 rounded-lg text-xs text-center transition">
-                            Paytm / Any UPI
-                        </a>
-                    </div>
-                    <button type="button" onclick="alert('Card / Bank Account online payment ke liye Razorpay ya Cashfree payment gateway connect karna zaroori hai. Abhi kripya UPI QR ya PhonePe/GPay/BharatPe se pay karein.')"
-                            class="w-full bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-bold py-2 rounded-lg text-xs transition flex items-center justify-center space-x-1.5">
-                        <i class="fa-regular fa-credit-card"></i>
-                        <span>Bank Account / Debit & Credit Card</span>
-                    </button>
-                </div>
-
-                <!-- Hidden silently for 1 minute (60s), no countdown shown -->
-                <button id="confirmPaymentBtn" onclick="markOrderConfirmed()"
-                        class="hidden w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
+                <button onclick="submitCodOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl shadow text-xs transition flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-circle-check"></i>
-                    <span>Payment Completed — Confirm Order</span>
+                    <span>Confirm Order (Cash on Delivery)</span>
                 </button>
             </div>
 
-            <!-- Step 3: Order Confirmed Screen (Bill + Logo + Weight kg/g/pc + WhatsApp + Print) -->
+            <!-- Step 2: Order Confirmed Screen (Bill + Logo + Weight kg/g/pc + Return Policy + WhatsApp + Print) -->
             <div id="orderConfirmedSection" class="hidden space-y-3 border-t pt-4 pb-2 text-center">
                 <div class="flex justify-center">
                     <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl shadow-sm">
@@ -585,8 +545,8 @@
                 <h4 class="text-xl font-black text-green-700">Order has been confirmed!</h4>
                 <p class="text-xs text-gray-600" id="confirmedDetailsText"></p>
 
-                <!-- Generated Bill Preview (with Company Logo & exact total kg/g/pc) -->
-                <div id="billPreviewBox" class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 text-left text-[11px] text-gray-700 space-y-1 max-h-48 overflow-y-auto font-mono"></div>
+                <!-- Generated Bill Preview (with Company Logo, exact total kg/g/pc & Return Policy) -->
+                <div id="billPreviewBox" class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 text-left text-[11px] text-gray-700 space-y-1 max-h-56 overflow-y-auto font-mono"></div>
 
                 <a id="sendBillWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer"
                    class="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-2.5 rounded-xl shadow flex items-center justify-center space-x-2 text-xs transition">
@@ -620,12 +580,6 @@
                 e.preventDefault();
             }
         });
-
-        // Base64 Encoded UPI ID (omksm2019@oksbi)
-        const _encodedUpi = "b21rc20yMDE5QG9rc2Jp";
-        function getUpiId() {
-            return atob(_encodedUpi);
-        }
 
         // Total weight calculate karke kg / g / pcs mein dikhane ke liye
         function getFormattedTotalWeight(sizeStr, qty) {
@@ -758,7 +712,6 @@
         let searchQuery = '';
         let isAdminView = false;
         let lastGeneratedBillHtml = "";
-        let paymentDelayTimer = null;
         let locMap = null;
         let locMarker = null;
 
@@ -787,7 +740,7 @@
                         <td class="p-3 text-gray-700">${o.phone}</td>
                         <td class="p-3 text-gray-600 max-w-[200px] whitespace-pre-wrap">${o.address}</td>
                         <td class="p-3 text-gray-700 max-w-[220px]">${o.items}</td>
-                        <td class="p-3 font-black text-[#0d5c36] whitespace-nowrap">₹${o.total}</td>
+                        <td class="p-3 font-black text-[#0d5c36] whitespace-nowrap">₹${o.total} (COD)</td>
                     </tr>
                 `).join('');
             }
@@ -853,12 +806,13 @@
                 "Mobile": o.phone || "",
                 "Address": o.address || "",
                 "Items (with kg/g/pc)": o.items || "",
+                "Payment Method": "Cash on Delivery",
                 "Total (₹)": Number(o.total || 0)
             }));
             const wsOrders = XLSX.utils.json_to_sheet(
-                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items (with kg/g/pc)": "", "Total (₹)": "" }]
+                orderRows.length ? orderRows : [{ "Time": "", "Customer Name": "", "Mobile": "", "Address": "", "Items (with kg/g/pc)": "", "Payment Method": "", "Total (₹)": "" }]
             );
-            wsOrders['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 15 }, { wch: 35 }, { wch: 45 }, { wch: 12 }];
+            wsOrders['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 15 }, { wch: 35 }, { wch: 45 }, { wch: 18 }, { wch: 12 }];
             XLSX.utils.book_append_sheet(wb, wsOrders, "Order Details");
 
             // 3. Visitor Information Sheet
@@ -1358,13 +1312,11 @@
 
                     locMarker = L.marker([lat, lng], { draggable: true }).addTo(locMap);
 
-                    // Pin drag karne par exact location update
                     locMarker.on('dragend', () => {
                         const pos = locMarker.getLatLng();
                         updateAddressFromCoords(pos.lat, pos.lng, " (Exact Pin)");
                     });
 
-                    // Map par kahin bhi click karne par pin wahan move ho
                     locMap.on('click', (e) => {
                         locMarker.setLatLng(e.latlng);
                         updateAddressFromCoords(e.latlng.lat, e.latlng.lng, " (Exact Pin)");
@@ -1404,16 +1356,16 @@
             );
         }
 
-        function openUpiModal() {
+        function openCheckoutModal() {
             if (cart.length === 0) {
                 alert("Your basket is empty!");
                 return;
             }
 
             const total = document.getElementById('cartTotal').innerText;
-            document.getElementById('upiAmountText').innerText = total;
+            document.getElementById('checkoutAmountText').innerText = total;
 
-            const summaryDiv = document.getElementById('upiOrderSummary');
+            const summaryDiv = document.getElementById('orderSummaryBox');
             summaryDiv.innerHTML = `<p class="font-bold text-gray-900 mb-1">Order Summary:</p>` + cart.map(item => {
                 const p = products.find(prod => prod.id === item.id);
                 if (!p) return '';
@@ -1423,17 +1375,12 @@
 
             // Reset modal state
             document.getElementById('customerDetailsSection').classList.remove('hidden');
-            document.getElementById('paymentSection').classList.add('hidden');
             document.getElementById('orderConfirmedSection').classList.add('hidden');
-            document.getElementById('upiModal').classList.remove('hidden');
+            document.getElementById('checkoutModal').classList.remove('hidden');
         }
 
-        function closeUpiModal() {
-            if (paymentDelayTimer) {
-                clearTimeout(paymentDelayTimer);
-                paymentDelayTimer = null;
-            }
-            document.getElementById('upiModal').classList.add('hidden');
+        function closeCheckoutModal() {
+            document.getElementById('checkoutModal').classList.add('hidden');
         }
 
         function validateCustomerDetails() {
@@ -1462,39 +1409,6 @@
                 return null;
             }
             return { custName, custPhone, custLocation };
-        }
-
-        function unlockPaymentSection() {
-            const details = validateCustomerDetails();
-            if (!details) return;
-
-            const total = document.getElementById('cartTotal').innerText;
-            const upiId = getUpiId();
-            const payeeName = encodeURIComponent("OM KSM Fruits & Vegetables");
-            const note = encodeURIComponent(`Order by ${details.custName} (${details.custPhone})`);
-
-            const baseQuery = `pa=${upiId}&pn=${payeeName}&am=${total}&cu=INR&tn=${note}`;
-            const upiUrl = `upi://pay?${baseQuery}`;
-
-            document.getElementById('upiIdDisplay').innerText = upiId;
-            document.getElementById('upiQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
-
-            // Deep links for PhonePe, GPay, BharatPe, Paytm/Any UPI
-            document.getElementById('payPhonePe').href = `phonepe://pay?${baseQuery}`;
-            document.getElementById('payGPay').href = `tez://upi/pay?${baseQuery}`;
-            document.getElementById('payBharatPe').href = `upi://pay?${baseQuery}`;
-            document.getElementById('payPaytm').href = `paytmmp://pay?${baseQuery}`;
-
-            // Keep all payment options open, hide ONLY Confirm button silently for 1 minute
-            const confirmBtn = document.getElementById('confirmPaymentBtn');
-            confirmBtn.classList.add('hidden');
-            if (paymentDelayTimer) clearTimeout(paymentDelayTimer);
-            paymentDelayTimer = setTimeout(() => {
-                confirmBtn.classList.remove('hidden');
-            }, 60000); // 60,000 ms = 1 minute
-
-            document.getElementById('customerDetailsSection').classList.add('hidden');
-            document.getElementById('paymentSection').classList.remove('hidden');
         }
 
         // Serial Invoice Number Generator (OMKSM-0001, OMKSM-0002, ...)
@@ -1535,10 +1449,11 @@
             `;
         }
 
-        function markOrderConfirmed() {
-            const custName = document.getElementById('customerName').value.trim();
-            const custPhone = document.getElementById('customerPhone').value.trim();
-            const custLocation = document.getElementById('customerLocation').value.trim();
+        function submitCodOrder() {
+            const details = validateCustomerDetails();
+            if (!details) return;
+
+            const { custName, custPhone, custLocation } = details;
             const total = document.getElementById('cartTotal').innerText;
             const orderTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
             const invoiceNo = getNextInvoiceNumber();
@@ -1553,7 +1468,12 @@
             const orderItemsText = itemLines.join(', ');
             const orderItemsMultiline = itemLines.join('\n');
 
-            // Admin Dashboard mein order save karein (No UTR, includes kg/g/pc)
+            // Return & Refund Policy text for Bill, Email & WhatsApp
+            const returnPolicyShort =
+                "Return & Refund Policy: Orders placed before 3 PM IST are delivered the same day (no delivery on Sundays/National Holidays). " +
+                "Please be present at delivery. No refunds, cancellations, or re-delivery apply if the customer is unavailable, address is wrong, premises are locked, phone is unreachable, or delivery is refused.";
+
+            // Admin Dashboard mein order save karein
             orderLogs.push({
                 time: orderTime,
                 name: custName,
@@ -1571,7 +1491,7 @@
             }
             renderAdminDashboard();
 
-            // 1. Bill Email (omksm2019@gmail.com) par send karein (No UTR, includes kg/g/pc)
+            // 1. Bill Email (omksm2019@gmail.com) par automatically send karein
             fetch("https://formsubmit.co/ajax/omksm2019@gmail.com", {
                 method: "POST",
                 headers: {
@@ -1579,19 +1499,20 @@
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({
-                    _subject: `BILL ${invoiceNo} — ₹${total} | ${custName}`,
+                    _subject: `NEW COD ORDER ${invoiceNo} — ₹${total} | ${custName}`,
                     Invoice_No: invoiceNo,
                     Date_Time: orderTime,
                     Customer_Name: custName,
                     Mobile_Number: custPhone,
                     Delivery_Address: custLocation,
                     Order_Bill_Items: orderItemsText,
-                    Total_Paid: `₹${total}`,
-                    Payment_Method: "UPI"
+                    Total_Amount: `₹${total}`,
+                    Payment_Method: "Cash on Delivery (COD)",
+                    Return_Policy: returnPolicyShort
                 })
             }).catch(err => console.error("Bill email error:", err));
 
-            // 2. Modal ke andar Bill Preview (with Company Logo & exact total kg/g/pc)
+            // 2. Modal ke andar Bill Preview (with Company Logo, kg/g/pc & Return Policy)
             document.getElementById('billPreviewBox').innerHTML = `
                 <div class="text-center border-b pb-2 mb-1.5">
                     ${getBillLogoSvg(52)}
@@ -1601,10 +1522,13 @@
                 <div><strong>Date:</strong> ${orderTime}</div>
                 <div><strong>Name:</strong> ${custName} (${custPhone})</div>
                 <div class="border-t border-b py-1 my-1">${itemLines.map(l => `<div>${l}</div>`).join('')}</div>
-                <div class="font-bold text-right text-[#0d5c36]">Total: ₹${total} (UPI)</div>
+                <div class="font-bold text-right text-[#0d5c36]">Total: ₹${total} (Cash on Delivery)</div>
+                <div class="border-t mt-2 pt-1.5 text-[9px] text-gray-500 font-sans leading-snug">
+                    <strong>Return & Refund Policy:</strong> Orders placed before 3 PM IST are delivered the same day (no delivery on Sundays/National Holidays). Please be present at delivery. No refunds, cancellations, or re-delivery apply if the customer is unavailable, address is wrong, premises are locked, phone is unreachable, or delivery is refused.
+                </div>
             `;
 
-            // Printable / PDF Bill HTML (with Company Logo & exact total kg/g/pc)
+            // Printable / PDF Bill HTML (with Company Logo, kg/g/pc & Return Policy)
             lastGeneratedBillHtml = `
                 <html>
                 <head><title>Invoice ${invoiceNo}</title></head>
@@ -1623,15 +1547,19 @@
                     <hr>
                     <div style="font-size:13px; line-height:1.8;">${itemLines.map(l => `<div>${l}</div>`).join('')}</div>
                     <hr>
-                    <h3 style="text-align:right; color:#0d5c36;">Total Paid: ₹${total} (UPI)</h3>
-                    <p style="text-align:center; font-size:11px; color:#777; margin-top:20px;">Thank you for shopping with OMKSM!</p>
+                    <h3 style="text-align:right; color:#0d5c36;">Total Payable: ₹${total} (Cash on Delivery)</h3>
+                    <div style="margin-top:16px; padding-top:10px; border-top:1px dashed #ccc; font-size:11px; color:#555; line-height:1.5;">
+                        <strong>Return & Refund Policy:</strong><br>
+                        Orders placed before 3 PM IST are delivered the same day (no delivery on Sundays/National Holidays). Customers must be present to receive the order. Refunds, discounts, cancellations, or re-delivery do not apply if no one is home, the address is incorrect/insufficient, the premises are locked, the phone is unreachable, or delivery is refused.
+                    </div>
+                    <p style="text-align:center; font-size:11px; color:#777; margin-top:18px;">Thank you for shopping with OMKSM!</p>
                 </body>
                 </html>
             `;
 
-            // 3. WhatsApp Bill Link (Store Number: 919057555576, exact total kg/g/pc)
+            // 3. WhatsApp Bill Link (Store Number: 919057555576) — Auto-open on submit
             const waMsg =
-                `*OM KSM FRUITS & VEGETABLES — BILL*\n` +
+                `*OM KSM FRUITS & VEGETABLES — COD ORDER*\n` +
                 `Invoice No: ${invoiceNo}\n` +
                 `Date: ${orderTime}\n` +
                 `--------------------------\n` +
@@ -1641,18 +1569,16 @@
                 `--------------------------\n` +
                 `*Items:*\n${orderItemsMultiline}\n` +
                 `--------------------------\n` +
-                `*Total Paid: ₹${total} (UPI)*\n\n` +
+                `*Total Payable: ₹${total} (Cash on Delivery)*\n\n` +
+                `_${returnPolicyShort}_\n\n` +
                 `Thank you for your order!`;
-            document.getElementById('sendBillWhatsAppBtn').href =
-                `https://wa.me/919057555576?text=${encodeURIComponent(waMsg)}`;
+            const waUrl = `https://wa.me/919057555576?text=${encodeURIComponent(waMsg)}`;
+            document.getElementById('sendBillWhatsAppBtn').href = waUrl;
 
-            // Hide payment section and clear QR code
-            document.getElementById('paymentSection').classList.add('hidden');
-            document.getElementById('upiQrImg').src = "";
-
-            // Show order confirmed message
+            // Hide form & show order confirmed screen
+            document.getElementById('customerDetailsSection').classList.add('hidden');
             document.getElementById('confirmedDetailsText').innerText =
-                `Thank you, ${custName}! Aapka Bill (${invoiceNo}) generate ho gaya hai aur omksm2019@gmail.com par bhej diya gaya hai.`;
+                `Thank you, ${custName}! Aapka COD order (${invoiceNo}) confirm ho gaya hai aur omksm2019@gmail.com par bhej diya gaya hai.`;
             document.getElementById('orderConfirmedSection').classList.remove('hidden');
 
             // Empty cart
@@ -1660,6 +1586,9 @@
             saveCart();
             renderProducts();
             updateCart();
+
+            // Automatically open WhatsApp message in new tab
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
         }
 
         function printBill() {
@@ -1676,7 +1605,7 @@
             document.getElementById('customerPhone').value = '';
             document.getElementById('customerLocation').value = '';
             document.getElementById('mapPickerWrapper').classList.add('hidden');
-            closeUpiModal();
+            closeCheckoutModal();
             toggleCart();
         }
 
